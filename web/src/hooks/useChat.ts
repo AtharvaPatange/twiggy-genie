@@ -86,6 +86,10 @@ function reduce(item: AssistantItem, event: GenieEvent): AssistantItem {
         text: streamed || (item.clarify ? '' : event.text),
         suggestions: event.suggestions,
         usage: event.usage,
+        // The model that actually answered: a fallback may have taken over from the one named at the start.
+        ...(event.provider ? { provider: event.provider } : {}),
+        ...(event.model ? { model: event.model } : {}),
+        ...(event.notice ? { notice: event.notice } : {}),
         tools: settleTools(item.tools),
         streaming: false,
       };

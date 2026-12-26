@@ -13,6 +13,7 @@
 import { parseQuery } from '../../catalog/queryParse.js';
 import { tokenize } from '../../catalog/text.js';
 import type { ChatMessage, LlmClient, LlmRequest, LlmTurn, Offer, ToolCall, TurnContext } from '../types.js';
+import { previewText } from '../wording.js';
 
 interface Step {
   name: string;
@@ -53,16 +54,6 @@ function stepsThisTurn(messages: ChatMessage[]): Step[] {
 // ---------------------------------------------------------------------------
 // Wording
 // ---------------------------------------------------------------------------
-function previewText(p: any, lead = 'Here is your order'): string {
-  const lines = (p.items as any[]).map((i) => `• ${i.quantity} × ${i.name} — ₹${i.line_total}`);
-  const notes: string[] = [];
-  const reasons: string[] = p.second_confirmation_reasons ?? [];
-  const overBudget = reasons.includes('OVER_BUDGET') ? `₹${p.budget.exceeded_by} over your usual ₹${p.budget.limit} budget` : '';
-  if (reasons.includes('HIGH_VALUE')) notes.push(`Heads up: this is above ₹2,000${overBudget ? ` and ${overBudget}` : ''}, so I will ask you to confirm twice.`);
-  else if (overBudget) notes.push(`Heads up: this is ${overBudget}, so I will ask you to confirm twice.`);
-  return [`${lead} from ${p.restaurant.name}:`, ...lines, `Total ₹${p.total} with free delivery, arriving in about ${p.eta_minutes} min at your saved address.`, ...notes, 'Shall I place it?'].join('\n');
-}
-
 function cartText(cart: any): string {
   if (!cart.items?.length) return 'Your cart is empty.';
   const lines = (cart.items as any[]).map((i) => `• ${i.quantity} × ${i.name} — ₹${i.line_total}`);
@@ -158,6 +149,31 @@ function classify(ctx: TurnContext, text: string): Intent {
   if (hasCart && /\b(checkout|check out|place (?:the |my )?order|order it|order now|that'?s all|thats it|bas itna)\b/.test(text)) return 'checkout';
   if (/^(hi+|hello|hey|namaste|yo|thanks|thank you|thx|shukriya|good (?:morning|evening|afternoon|night))\b[\s!.,a-z]{0,12}$/.test(text) || /\b(help|what can you do)\b/.test(text)) return 'smalltalk';
   return 'order';
+}
+
+/** A request with nothing in it to search on: no dish, cuisine, restaurant, taste, diet, price or time. */
+function isVague(parsed: ReturnType<typeof parseQuery>): boolean {
+  return (
+    parsed.contentTokens.length === 0 && parsed.numericTokens.length === 0 && !parsed.diet && !parsed.spice && parsed.softTags.length === 0 &&
+    parsed.excludeAllergens.length === 0 && parsed.maxPrice === undefined && parsed.maxEtaMinutes === undefined && !parsed.sort
+  );
+}
+
+/**
+ * Is this message a new request for food that gives nothing to go on ("something nice", "I'm hungry")?
+ * The app tells a model so in the context block: whether to ask is the model's call, but spotting the
+ * case does not need a model, and a model that guesses here orders a stranger's dinner.
+ */
+/** Is this message a request to find or order food (and not tracking, cancelling, a cart change or a pick from options)? */
+export function isOrderRequest(ctx: TurnContext): boolean {
+  return classify(ctx, ctx.userText.toLowerCase().replace(/[’]/g, "'").trim()) === 'order';
+}
+
+export function nothingToSearchOn(ctx: TurnContext): boolean {
+  // A stray "yes" or "no" is not a request for food: the model deals with those itself.
+  if (ctx.answeringClarification || ctx.affirmative || ctx.negative || ctx.cart.items.length > 0 || ctx.pending || ctx.offers.length > 0) return false;
+  const text = ctx.userText.toLowerCase().replace(/[’]/g, "'").trim();
+  return classify(ctx, text) === 'order' && isVague(parseQuery(ctx.userText));
 }
 
 // ---------------------------------------------------------------------------
@@ -383,9 +399,7 @@ function decide(ctx: TurnContext, steps: Step[]): Action {
       const qty = Math.min(50, Math.max(1, parsed.quantity ?? 1));
       const search = last('search_restaurants');
       if (!search) {
-        const vague =
-          parsed.contentTokens.length === 0 && parsed.numericTokens.length === 0 && !parsed.diet && !parsed.spice && parsed.softTags.length === 0 &&
-          parsed.excludeAllergens.length === 0 && parsed.maxPrice === undefined && parsed.maxEtaMinutes === undefined && !parsed.sort;
+        const vague = isVague(parsed);
         if (vague && !ctx.answeringClarification) {
           return call('ask_clarifying_question', { question: `Happy to help. What are you in the mood for?`, options: mealOptions(ctx) });
         }
@@ -418,7 +432,12 @@ function decide(ctx: TurnContext, steps: Step[]): Action {
           if (altLines.length) return say([`I cannot order that for you: ${why}. Here is what I can get you instead:`, ...altLines, 'Want one of these? Tell me which.'].join('\n'));
           return say(`I cannot order that for you: ${why}, and I could not find a close safe substitute in ${d.city}. Want to try a different dish or cuisine?`);
         }
-        if (altLines.length) return say([`${notHere} The most similar dishes I can get you are:`, ...altLines, 'Want one of these? Tell me which.'].join('\n'));
+        if (altLines.length) {
+          // Be straight about it when nothing safe fits the limit the user gave: these are over it.
+          const priceOnly = parsed.maxPrice !== undefined && parsed.maxEtaMinutes === undefined && parsed.spice === undefined;
+          const over = !d.alternatives_outside_limits ? '' : priceOnly ? ` Nothing I can get you here costs ₹${parsed.maxPrice} or less, so these are over that.` : ' Nothing I can get you here fits the limits you gave, so these are outside them.';
+          return say([`${notHere}${over} The most similar dishes I can get you are:`, ...altLines, 'Want one of these? Tell me which.'].join('\n'));
+        }
         if (elsewhere.length) return say(`${notHere} I can get you ${listOf(ctx.cuisines)} here instead. What would you like?`);
         if (d.near_misses) {
           return say(`Nothing fits all of those limits in ${d.city}. The cheapest match is ₹${d.near_misses.cheapest_price} and the fastest arrives in about ${d.near_misses.fastest_eta_minutes} min. Should I relax the budget or the time?`);

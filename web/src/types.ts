@@ -206,6 +206,9 @@ export interface TurnUsage {
   llm_calls: number;
   tool_calls: number;
   latency_ms: number;
+  /** Part of latency_ms spent waiting for the model provider's rate limit to clear. */
+  rate_limit_wait_ms?: number;
+  cached_input_tokens?: number;
 }
 
 export interface SecondConfirmation {
@@ -246,6 +249,8 @@ export interface AssistantTranscriptItem {
   usage?: TurnUsage;
   provider?: string;
   model?: string;
+  /** A one-line note about how this reply was produced, e.g. that a fallback model answered. */
+  notice?: string;
 }
 
 /** What GET /api/chat/history returns and what the server persists. */
@@ -277,7 +282,7 @@ export type GenieEvent =
   | { type: 'clarify'; question: string; options: string[] }
   | { type: 'order'; order: OrderView }
   | { type: 'guardrail'; code: string; message: string }
-  | { type: 'done'; turn_id: string; text: string; suggestions: string[]; usage: TurnUsage }
+  | { type: 'done'; turn_id: string; text: string; suggestions: string[]; usage: TurnUsage; provider?: string; model?: string; notice?: string }
   | { type: 'error'; code: string; message: string };
 
 /** Events pushed by GET /api/events. */

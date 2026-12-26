@@ -88,6 +88,8 @@ export interface SearchResult {
   closed_matches?: Array<{ restaurant_id: string; name: string }>;
   /** Safe substitutes offered when everything that matched was blocked. */
   alternatives?: RestaurantResult[];
+  /** True when no safe dish fits the price, time and spice limits of the search, so the alternatives do not either. */
+  alternatives_outside_limits?: boolean;
   /** Present when safe matches exist but none satisfy the price / ETA / spice filters. */
   near_misses?: { count: number; cheapest_price: number; fastest_eta_minutes: number };
   /** Set when the dish exists on Twiggy but in no restaurant of the user's city. */
@@ -222,6 +224,9 @@ export function searchRestaurants(ctx: AppContext, user: User, input: SearchInpu
     return base;
   }
 
+  /** Set by alternativesFor when no safe dish fits the price, time and spice limits, so the ones offered do not either. */
+  let alternativesOutsideLimits = false;
+  const OUTSIDE_LIMITS = 'None of the "alternatives" fits the price, time or spice limits of this search: say that plainly before offering them, and do not order one unless the user agrees to go outside the limit.';
   const passesDishFilters = (dish: Dish, travelMin: number) =>
     (maxPrice === undefined || dish.price <= maxPrice) &&
     (maxEta === undefined || dish.prepMinutes + travelMin <= maxEta) &&
@@ -373,6 +378,7 @@ export function searchRestaurants(ctx: AppContext, user: User, input: SearchInpu
       if (alt.length) {
         base.alternatives = alt;
         notes.push('Nothing that matches is safe for this user. "alternatives" lists the closest safe dishes: offer them, do not order the blocked ones.');
+        if (alternativesOutsideLimits) (base.alternatives_outside_limits = true), notes.push(OUTSIDE_LIMITS);
       } else {
         notes.push('Nothing that matches is safe for this user, and there is no close safe substitute. Tell the user and suggest a different dish or cuisine.');
       }
@@ -393,6 +399,7 @@ export function searchRestaurants(ctx: AppContext, user: User, input: SearchInpu
       } else if (similar.length) {
         base.alternatives = similar;
         notes.push(`"alternatives" lists the most similar dishes that ARE available in ${user.city}: offer them and let the user choose.`);
+        if (alternativesOutsideLimits) (base.alternatives_outside_limits = true), notes.push(OUTSIDE_LIMITS);
       } else if (!elsewhere.cities.length) {
         notes.push(`No match for "${asked}" in ${user.city}.`);
       }
@@ -404,6 +411,7 @@ export function searchRestaurants(ctx: AppContext, user: User, input: SearchInpu
 
   /** Safe dishes most similar to the blocked ones: same restaurant first, then the same kind of dish city-wide. */
   function alternativesFor(blockedDishes: Dish[]): RestaurantResult[] {
+    alternativesOutsideLimits = false;
     const generic = new Set(['main', 'spicy', 'mild']);
     const wantTags = new Set(blockedDishes.flatMap((d) => d.tags).filter((t) => !generic.has(t)));
     const blockedRestaurants = new Set(blockedDishes.map((d) => d.restaurantId));
@@ -422,15 +430,21 @@ export function searchRestaurants(ctx: AppContext, user: User, input: SearchInpu
       }
       if (scored.length) candidates.push({ r, mode: 'alternative', travelMin, matches: sortDishes(scored, travelMin) });
     }
-    if (candidates.length === 0) {
-      // Nothing similar is safe for this user. Still never leave them with a bare "no":
-      // offer the best-rated dishes they can order.
+    // Nothing similar is safe for this user. Still never leave them with a bare "no": offer the best-rated dishes
+    // they can order. Ones inside the price, time and spice limits of this search come first; only when there are
+    // none are the limits dropped, and then the result says so.
+    for (const withinLimits of [true, false]) {
+      if (candidates.length > 0) break;
       for (const r of inCity) {
         if (!r.isOpen) continue;
         const { travelMin } = travelFor(ctx, user, r);
-        const scored: Scored[] = catalog.menu(r.id).filter((dish) => !violationReason(dish, constraints)).map((dish) => ({ dish, rel: 0 }));
+        const scored: Scored[] = catalog
+          .menu(r.id)
+          .filter((dish) => !violationReason(dish, constraints) && (!withinLimits || passesDishFilters(dish, travelMin)))
+          .map((dish) => ({ dish, rel: 0 }));
         if (scored.length) candidates.push({ r, mode: 'alternative', travelMin, matches: sortDishes(scored, travelMin) });
       }
+      alternativesOutsideLimits = !withinLimits && candidates.length > 0;
     }
     candidates.sort((a, b) => b.matches[0]!.rel - a.matches[0]!.rel || b.r.rating - a.r.rating);
     return candidates.slice(0, 3).map(toResult);

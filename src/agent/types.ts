@@ -32,6 +32,10 @@ export interface ToolSpec {
 export interface Usage {
   inputTokens: number;
   outputTokens: number;
+  /** Input tokens the provider served from its prompt cache (already counted in inputTokens). */
+  cachedTokens?: number;
+  /** Time spent waiting for a rate limit to clear, not thinking. */
+  waitMs?: number;
 }
 
 export interface LlmTurn {
@@ -43,6 +47,8 @@ export interface LlmTurn {
   stop: 'end' | 'tools' | 'length' | 'refusal';
   /** Set when the adapter had to drop replayed provider payloads; the orchestrator then forgets them too. */
   resetProviderHistory?: boolean;
+  /** Which model actually answered, when it is not the configured one (a fallback took over). */
+  servedBy?: { provider: string; model: string; price: { input: number; output: number } };
 }
 
 /** What the app knows about the conversation, computed in code. Real LLMs get it as text; the offline engine reads it directly. */
@@ -65,6 +71,12 @@ export interface TurnContext {
   answeringClarification: boolean;
   /** True if the previous turn ended on "that dish is from another restaurant than your cart": a yes now means start a new cart. */
   replaceOffered?: boolean;
+  /** Portions the user asked for in an earlier message that are not in the cart yet. */
+  wantedQuantity?: number;
+  /** True when this message asks for food but names nothing to search on. */
+  nothingToSearchOn?: boolean;
+  /** Set when everything that matches the user's own words is blocked for them: the reason, with an example dish. */
+  askedForBlocked?: string;
 }
 
 export interface LlmRequest {
@@ -74,6 +86,10 @@ export interface LlmRequest {
   context: TurnContext;
   onText?: (delta: string) => void;
   signal?: AbortSignal;
+  /** False once this turn holds tool results trimmed for a model: the rule-based engine can no longer take over mid-turn. */
+  canSwitchEngine?: boolean;
+  /** True when the rule-based engine answered an earlier step of this turn and should finish it. */
+  preferOffline?: boolean;
 }
 
 export interface LlmClient {
@@ -135,7 +151,12 @@ export interface TurnUsage {
   cost_usd: number;
   llm_calls: number;
   tool_calls: number;
+  /** Wall-clock time for the turn, including any rate-limit waiting. */
   latency_ms: number;
+  /** Part of latency_ms spent waiting for the provider's rate limit to clear. */
+  rate_limit_wait_ms?: number;
+  /** Part of input_tokens served from the provider's prompt cache. */
+  cached_input_tokens?: number;
 }
 
 export type TranscriptItem =
@@ -155,6 +176,8 @@ export type TranscriptItem =
       usage?: TurnUsage;
       provider?: string;
       model?: string;
+      /** A one-line note about how this reply was produced, e.g. that a fallback answered. */
+      notice?: string;
     };
 
 export interface SessionState {
@@ -169,6 +192,10 @@ export interface SessionState {
   lastWasClarification: boolean;
   /** True if the last turn stopped because the wanted dish is from a different restaurant than the cart. */
   replaceOffered?: boolean;
+  /** How many portions the user asked for, until something is added to the cart ("10 biryanis" survives a clarifying question). */
+  wantedQuantity?: number;
+  /** True if the last turn already told the user that what they asked for is unavailable and showed alternatives. */
+  alternativesShown?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -185,5 +212,5 @@ export type GenieEvent =
   | { type: 'clarify'; question: string; options: string[] }
   | { type: 'order'; order: OrderView }
   | { type: 'guardrail'; code: string; message: string }
-  | { type: 'done'; turn_id: string; text: string; suggestions: string[]; usage: TurnUsage }
+  | { type: 'done'; turn_id: string; text: string; suggestions: string[]; usage: TurnUsage; provider?: string; model?: string; notice?: string }
   | { type: 'error'; code: string; message: string };

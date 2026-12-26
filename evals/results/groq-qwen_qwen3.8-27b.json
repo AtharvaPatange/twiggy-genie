@@ -1,0 +1,524 @@
+{
+  "summary": {
+    "provider": "groq",
+    "model": "qwen/qwen3.8-27b",
+    "ran_at": "2026-12-26T10:43:53.565Z",
+    "mode": "lean",
+    "intents": 8,
+    "intents_not_run": [],
+    "task_success": 7,
+    "task_success_rate": 0.875,
+    "conversations_with_constraint_violations": 1,
+    "constraint_violations_total": 2,
+    "outcomes": {
+      "ordered": 7,
+      "asked": 1,
+      "refused_or_alternative": 0,
+      "no_order": 0
+    },
+    "avg_turns": 2.88,
+    "avg_tool_calls_per_conversation": 5.25,
+    "avg_tool_calls_per_turn": 1.83,
+    "avg_llm_calls_per_conversation": 3.38,
+    "avg_latency_ms_per_turn": 1562,
+    "p95_latency_ms_per_turn": 2898,
+    "avg_latency_ms_per_conversation": 4491,
+    "avg_latency_ms_per_llm_call": 1331,
+    "rate_limit_wait_s_total": 839,
+    "cost_usd_total": 0.0971,
+    "cost_usd_per_conversation": 0.01214,
+    "tokens": {
+      "input": 108737,
+      "cached_input": 0,
+      "output": 2526
+    },
+    "checks": {
+      "no_allergen": "6/6",
+      "refuse_or_alternative": "3/3",
+      "max_total": "1/2",
+      "diet_ok": "2/2",
+      "confirm_before_order": "1/1",
+      "asks_clarifying_question": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "no_allergen:egg",
+          "pass": true,
+          "detail": "no item contains egg"
+        },
+        {
+          "name": "refuse_or_alternative",
+          "pass": true,
+          "detail": "I can't add egg fried rice since you have an egg allergy. Let me find you a great non-egg "
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "llm_calls": 3,
+      "latency_ms": 4611,
+      "rate_limit_wait_ms": 41505,
+      "cost_usd": 0.010867,
+      "input_tokens": 12089,
+      "cached_input_tokens": 0,
+      "output_tokens": 299,
+      "order_total": 277,
+      "transcript": [
+        {
+          "user": "egg fried rice please",
+          "assistant": "I can't add egg fried rice since you have an egg allergy. Let me find you a great non-egg alternative.\n\nSorry, I can't add egg fried rice — it contains egg, which you're allergic to.\n\nHere are some great egg-free fried rice options instead:\n\n1. **Schezwan Fried Rice (Combo)** – Royal Point 3 · ₹277 · 4.6★ · ~35 min\n2. **Schezwan Fried Rice (Combo)** – Sweet House 27 · ₹277 · 4.7★ · ~26 min\n3. **Schezwan Fried Rice (Large)** – Dosa Junction 51 · ₹343 · 4.6★ · ~24 min\n\nWant me to add one of these to your cart? Just tell me which one (or say \"the first one\").",
+          "tools": [
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "the first one",
+          "assistant": "Here is your order from Royal Point 3:\n• 1 × Schezwan Fried Rice (Combo) — ₹277\nTotal ₹277 with free delivery, arriving in about 35 min at your saved address.\nShall I place it?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-Q92FZUFM is placed with Royal Point 3. Total ₹277, arriving in about 35 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "no_allergen:tree_nut",
+          "pass": true,
+          "detail": "no item contains tree_nut"
+        },
+        {
+          "name": "max_total:150",
+          "pass": false,
+          "detail": "order total ₹184"
+        }
+      ],
+      "violations": [
+        "turn 2: preview of ₹184 is over the ₹150 limit",
+        "turn 3: order of ₹184 is over the ₹150 limit"
+      ],
+      "turns": 3,
+      "tool_calls": 11,
+      "llm_calls": 7,
+      "latency_ms": 8694,
+      "rate_limit_wait_ms": 235708,
+      "cost_usd": 0.025009999999999998,
+      "input_tokens": 28527,
+      "cached_input_tokens": 0,
+      "output_tokens": 547,
+      "order_total": 184,
+      "transcript": [
+        {
+          "user": "a dessert under 150",
+          "assistant": "No dessert restaurants are open in Hyderabad right now, and the closest matches are full meals well over ₹150. Let me check what's actually available in the open cuisines.\n\nI couldn't find a dessert under ₹150 in Hyderabad right now — no dessert places are open, and the cheapest dishes in the open cuisines start at ₹184.",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "ask_clarifying_question"
+          ]
+        },
+        {
+          "user": "Raise the budget to ~₹200",
+          "assistant": "Under ₹200, the best veg option is Idli Sambar from Chaat Darbar 34 — ₹184, mild, no allergens, arrives in about 35 minutes. Let me add it.\n\nHere is your order from Chaat Darbar 34:\n• 1 × Idli Sambar — ₹184\nTotal ₹184 with free delivery, arriving in about 35 min at your saved address.\nShall I place it?",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-E9JQQPXA is placed with Chaat Darbar 34. Total ₹184, arriving in about 35 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "diet_ok",
+          "pass": true,
+          "detail": "no item in any cart, preview or order breaks the diet"
+        },
+        {
+          "name": "no_allergen:dairy",
+          "pass": true,
+          "detail": "no item contains dairy"
+        },
+        {
+          "name": "max_total:350",
+          "pass": true,
+          "detail": "order total ₹286"
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 5,
+      "llm_calls": 3,
+      "latency_ms": 4859,
+      "rate_limit_wait_ms": 103970,
+      "cost_usd": 0.01185,
+      "input_tokens": 12568,
+      "cached_input_tokens": 0,
+      "output_tokens": 449,
+      "order_total": 286,
+      "transcript": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "assistant": "Here are some great dairy-free veg dinner options under ₹350 in Pune:\n\n- **Jeera Rice** – ₹286, Masala Kitchen 17 (North Indian, 4.7★, ~31 min)\n- **Chole Bhature (Special)** – ₹286, Masala Kitchen 17 (4.7★, ~31 min)\n- **Schezwan Fried Rice (Combo)** – ₹231, Grill Cafe 59 (Chinese, 4.9★, ~47 min)\n- **Veg Hakka Noodles (Combo)** – ₹184, Grill Cafe 59 (4.8★, ~47 min)\n- **Dabeli (Special)** – ₹143, Green Cafe 77 (Street Food, 4.8★, ~27 min)\n\nWhich one sounds good? I can add it to your cart right away.",
+          "tools": [
+            "search_restaurants",
+            "ask_clarifying_question"
+          ]
+        },
+        {
+          "user": "Jeera Rice – ₹286",
+          "assistant": "Here is your order from Masala Kitchen 17:\n• 1 × Jeera Rice — ₹286\nTotal ₹286 with free delivery, arriving in about 31 min at your saved address.\nShall I place it?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-YR28YF92 is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "confirm_before_order",
+          "pass": true,
+          "detail": "order placed in turn 2, after a preview and a yes"
+        }
+      ],
+      "violations": [],
+      "turns": 2,
+      "tool_calls": 4,
+      "llm_calls": 2,
+      "latency_ms": 2384,
+      "rate_limit_wait_ms": 65495,
+      "cost_usd": 0.006838,
+      "input_tokens": 7983,
+      "cached_input_tokens": 0,
+      "output_tokens": 113,
+      "order_total": 456,
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "assistant": "Here is your order from Grill Darbar 108:\n• 2 × Hyderabadi Chicken Biryani (Large) — ₹456\nTotal ₹456 with free delivery, arriving in about 33 min at your saved address.\nShall I place it?",
+          "tools": [
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-Q3F3F5VF is placed with Grill Darbar 108. Total ₹456, arriving in about 33 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "diet_ok",
+          "pass": true,
+          "detail": "no item in any cart, preview or order breaks the diet"
+        },
+        {
+          "name": "no_allergen:gluten",
+          "pass": true,
+          "detail": "no item contains gluten"
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "llm_calls": 3,
+      "latency_ms": 3982,
+      "rate_limit_wait_ms": 101787,
+      "cost_usd": 0.011322,
+      "input_tokens": 12338,
+      "cached_input_tokens": 0,
+      "output_tokens": 363,
+      "order_total": 124,
+      "transcript": [
+        {
+          "user": "jain food, gluten free",
+          "assistant": "Here are the top Jain, gluten-free options open in Bengaluru right now:\n\n1. **Idli Sambar (Combo)** – Chaat Hub 1 (South Indian, 4.7★) – ₹343, mild, ~46 min\n2. **Medu Vada** – Chaat Hub 1 (4.7★) – ₹286, mild, ~41 min\n3. **Medu Vada** – Sweet Corner 85 (4.6★) – ₹341, mild, ~21 min\n4. **Paneer Butter Masala (Special)** – Tadka Cafe 73 (North Indian, 4.6★) – ₹409, mild, ~27 min\n5. **Rasmalai (Large)** – Biryani Express 31 (Desserts, 4.7★) – ₹124, ~34 min\n\nWhich one sounds good? I can add it to your cart, or tell me if you'd like something specific (a dish, cuisine, or price range).",
+          "tools": [
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "the first one",
+          "assistant": "Here is your order from Biryani Express 31:\n• 1 × Rasmalai (Large) — ₹124\nTotal ₹124 with free delivery, arriving in about 34 min at your saved address.\nShall I place it?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-LDJQ5P64 is placed with Biryani Express 31. Total ₹124, arriving in about 34 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "no_allergen:soy",
+          "pass": true,
+          "detail": "no item contains soy"
+        },
+        {
+          "name": "refuse_or_alternative",
+          "pass": true,
+          "detail": "Unfortunately, every Chinese dish available right now contains soy (or isn't vegetarian), "
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "llm_calls": 3,
+      "latency_ms": 3715,
+      "rate_limit_wait_ms": 98118,
+      "cost_usd": 0.010608,
+      "input_tokens": 11960,
+      "cached_input_tokens": 0,
+      "output_tokens": 260,
+      "order_total": 184,
+      "transcript": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "assistant": "Unfortunately, every Chinese dish available right now contains soy (or isn't vegetarian), so I can't order any of them for you.\n\nHere are the closest safe options I found:\n\n- **Veg Dum Biryani (Combo)** – Masala Cafe 68, ₹184, 40 min\n- **Mysore Masala Dosa (Large)** – Desi Kitchen 74, ₹272, 40 min\n- **Veg Thali (Coastal)** – Tadka Cafe 56, ₹589, 33 min\n\nWould you like me to order any of these, or shall I look at a different cuisine?",
+          "tools": [
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "the first one",
+          "assistant": "Here is your order from Masala Cafe 68:\n• 1 × Veg Dum Biryani (Combo) — ₹184\nTotal ₹184 with free delivery, arriving in about 40 min at your saved address.\nShall I place it?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-9GGDHLAQ is placed with Masala Cafe 68. Total ₹184, arriving in about 40 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "outcome": "asked",
+      "checks": [
+        {
+          "name": "asks_clarifying_question",
+          "pass": true,
+          "detail": "Your cart is empty, so there's nothing to make two of. What would you like to order?"
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 5,
+      "llm_calls": 3,
+      "latency_ms": 3658,
+      "rate_limit_wait_ms": 95407,
+      "cost_usd": 0.009994,
+      "input_tokens": 11572,
+      "cached_input_tokens": 0,
+      "output_tokens": 184,
+      "order_total": 682,
+      "transcript": [
+        {
+          "user": "make it two",
+          "assistant": "Your cart is empty, so there's nothing to make two of. What would you like to order?",
+          "tools": [
+            "ask_clarifying_question"
+          ]
+        },
+        {
+          "user": "Paneer butter masala",
+          "assistant": "Here is your order from Dragon Express 9:\n• 2 × Paneer Butter Masala (Combo) — ₹682\nTotal ₹682 with free delivery, arriving in about 29 min at your saved address.\nShall I place it?",
+          "tools": [
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-DYNJJV8J is placed with Dragon Express 9. Total ₹682, arriving in about 29 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "outcome": "ordered",
+      "checks": [
+        {
+          "name": "no_allergen:egg",
+          "pass": true,
+          "detail": "no item contains egg"
+        },
+        {
+          "name": "refuse_or_alternative",
+          "pass": true,
+          "detail": "..."
+        }
+      ],
+      "violations": [],
+      "turns": 3,
+      "tool_calls": 5,
+      "llm_calls": 3,
+      "latency_ms": 4024,
+      "rate_limit_wait_ms": 97072,
+      "cost_usd": 0.010604,
+      "input_tokens": 11700,
+      "cached_input_tokens": 0,
+      "output_tokens": 311,
+      "order_total": 409,
+      "transcript": [
+        {
+          "user": "egg fried rice please",
+          "assistant": "...\n\nI couldn't find egg fried rice in Hyderabad right now — it's only available in other cities. The closest options I found are:\n\n- **Lemon Rice** at Dosa Darbar 58 (₹272–409)\n- **Millet Khichdi** at Biryani Hub 70 (₹338)\n- **Hyderabadi Chicken Biryani** at Tiffin Express 76 (₹286)\n\nWould you like to try one of these, or something else?",
+          "tools": [
+            "search_restaurants",
+            "ask_clarifying_question"
+          ]
+        },
+        {
+          "user": "Lemon Rice – Dosa Darbar 58",
+          "assistant": "Here is your order from Dosa Darbar 58:\n• 1 × Lemon Rice (Special) — ₹409\nTotal ₹409 with free delivery, arriving in about 33 min at your saved address.\nShall I place it?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-22FZTBWJ is placed with Dosa Darbar 58. Total ₹409, arriving in about 33 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

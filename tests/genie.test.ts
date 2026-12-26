@@ -318,3 +318,380 @@ describe('offline engine, end to end', () => {
     expect((await g.runTurn(user, 'cancel my order')).text).toMatch(/cancelled/i);
   });
 });
+
+describe('lean mode (real models): the app does the mechanical parts itself', () => {
+  const lean = (llm: ScriptedLlm) => createGenie(w.ctx, { llm, lean: true });
+  const order = (dishId: string, quantity = 1) => ({ calls: [{ name: 'add_to_cart', args: { dish_id: dishId, quantity } }, { name: 'preview_order' }] });
+
+  it('writes the preview from the server numbers and ends the turn without another model call', async () => {
+    const user = await w.user();
+    const dish = cheap();
+    const llm = new ScriptedLlm().script(order(dish.id), { text: 'THIS STEP MUST NOT RUN' });
+    const r = await lean(llm).runTurn(user, 'order me something cheap');
+    expect(llm.requests).toHaveLength(1);
+    expect(r.preview).toBeDefined();
+    expect(r.text).toContain(`1 × ${dish.name} — ₹${dish.price}`);
+    expect(r.text).toContain(`Total ₹${r.preview!.total}`);
+    expect(r.text).toMatch(/Shall I place it\?$/);
+    expect(r.suggestions).toEqual(['Yes, place the order', 'No, not now']);
+  });
+
+  it('places the order on a plain yes with no model call, through the same gate', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script(order(cheap().id));
+    const genie = lean(llm);
+    const first = await genie.runTurn(user, 'order me something cheap');
+    const yes = await genie.runTurn(user, 'yes');
+    expect(llm.requests).toHaveLength(1);
+    expect(codes(yes)).toEqual(['place_order:ok']);
+    expect(yes.order).toMatchObject({ status: 'PLACED', total: first.preview!.total });
+    expect(yes.text).toMatch(/^Done! Order ORD-/);
+    expect(yes.usage).toMatchObject({ llm_calls: 0, tool_calls: 1, cost_usd: 0 });
+    expect(await listOrders(w.ctx, user)).toHaveLength(1);
+  });
+
+  it('a yes with a change attached, or a yes with nothing to confirm, still goes to the model', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script(order(cheap().id), { text: 'Okay, making it two.' });
+    const genie = lean(llm);
+    await genie.runTurn(user, 'order me something cheap');
+    const changed = await genie.runTurn(user, 'yes but make it two');
+    expect(llm.requests).toHaveLength(2);
+    expect(changed.order).toBeUndefined();
+    expect(changed.tools).toEqual([]);
+
+    const other = await w.user();
+    const llm2 = new ScriptedLlm().script({ text: 'Yes to what? Tell me what you would like to eat.' });
+    const nothing = await lean(llm2).runTurn(other, 'yes');
+    expect(llm2.requests).toHaveLength(1);
+    expect(nothing.tools).toEqual([]);
+    expect(await listOrders(w.ctx, other)).toEqual([]);
+  });
+
+  it('an order above ₹2,000 takes two separate yeses, and neither needs the model', async () => {
+    const user = await w.user();
+    const dish = w.dish('Bengaluru', (d) => d.vegType === 'veg' && d.allergens.length === 0 && d.price >= 300);
+    const llm = new ScriptedLlm().script(order(dish.id, 8));
+    const genie = lean(llm);
+    const first = await genie.runTurn(user, 'eight of those for the team');
+    expect(first.preview!.total).toBeGreaterThan(2000);
+    expect(first.text).toMatch(/confirm twice/);
+    const once = await genie.runTurn(user, 'yes');
+    expect(once.order).toBeUndefined();
+    expect(once.second_confirmation).toMatchObject({ total: first.preview!.total });
+    expect(once.text).toMatch(/^One more check before I place it/);
+    expect(await listOrders(w.ctx, user)).toEqual([]);
+    const twice = await genie.runTurn(user, 'Yes, go ahead');
+    expect(twice.order).toMatchObject({ status: 'PLACED', total: first.preview!.total });
+    expect(llm.requests).toHaveLength(1);
+  });
+
+  it('answers in Hinglish when the user writes Hinglish', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script(order(cheap().id));
+    const genie = lean(llm);
+    const first = await genie.runTurn(user, 'kuch sasta khana chahiye');
+    expect(first.text).toMatch(/Order place kar doon\?$/);
+    const yes = await genie.runTurn(user, 'haan kar do');
+    expect(yes.order).toBeDefined();
+    expect(yes.text).toMatch(/^Ho gaya! Order ORD-/);
+  });
+
+  it('gives the model one more step to explain when the search could only offer something else', async () => {
+    const user = await w.user({ diet: 'veg', allergens: [], city: 'Pune' });
+    const safe = w.dish('Pune', (d) => d.vegType === 'veg' && /paneer/i.test(d.name));
+    const llm = new ScriptedLlm().script(
+      { calls: [{ name: 'search_restaurants', args: { query: 'paneer biryani' } }] },
+      order(safe.id),
+      { text: 'Nobody in Pune serves paneer biryani, so I picked the closest paneer dish.' },
+    );
+    const r = await lean(llm).runTurn(user, 'paneer biryani please');
+    expect(JSON.stringify(r.tools[0]!.result)).toMatch(/not_in_city|alternatives/);
+    expect(llm.requests).toHaveLength(3);
+    expect(r.preview).toBeDefined();
+    expect(r.text).toMatch(/^Nobody in Pune serves paneer biryani/);
+    // The model explains; the numbers and the question still come from the server.
+    expect(r.text).toContain(`1 × ${safe.name} — ₹${safe.price}`);
+    expect(r.text).toMatch(new RegExp(`Total ₹${r.preview!.total} with free delivery[\\s\\S]*Shall I place it\\?$`));
+  });
+
+  it('does not repeat the summary when the explanation already states the total and asks', async () => {
+    const user = await w.user({ diet: 'veg', allergens: [], city: 'Pune' });
+    const safe = w.dish('Pune', (d) => d.vegType === 'veg' && /paneer/i.test(d.name));
+    const llm = new ScriptedLlm().script(
+      { calls: [{ name: 'search_restaurants', args: { query: 'paneer biryani' } }] },
+      order(safe.id),
+      { text: `Nobody in Pune serves paneer biryani, so I picked ${safe.name} instead: ₹${safe.price} in total. Shall I place it?` },
+    );
+    const r = await lean(llm).runTurn(user, 'paneer biryani please');
+    expect(r.text).not.toMatch(/Here is your order/);
+    expect(r.text).toMatch(/Shall I place it\?$/);
+  });
+
+  it('hiding dishes for the user\'s own allergy is routine and needs no explanation step', async () => {
+    const user = await w.user({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    const safe = w.dish('Bengaluru', (d) => d.vegType === 'veg' && d.allergens.length === 0 && /dosa/i.test(d.name));
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'search_restaurants', args: { query: 'dosa' } }] }, order(safe.id), { text: 'THIS STEP MUST NOT RUN' });
+    const r = await lean(llm).runTurn(user, 'a dosa, no peanuts');
+    expect(llm.requests).toHaveLength(2);
+    expect(r.text).toMatch(/^Here is your order from /);
+  });
+
+  it('a closed restaurant that also matched needs no explanation step when an open one was found', async () => {
+    const user = await w.user({ diet: 'veg', allergens: ['soy'], city: 'Hyderabad' });
+    const safe = w.dish('Hyderabad', (d) => d.vegType === 'veg' && !d.allergens.includes('soy') && /biryani/i.test(d.name));
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'search_restaurants', args: { query: 'biryani' } }] }, order(safe.id), { text: 'THIS STEP MUST NOT RUN' });
+    const r = await lean(llm).runTurn(user, 'biryani');
+    expect(JSON.stringify(r.tools[0]!.result)).toMatch(/closed_matches/);
+    expect(llm.requests).toHaveLength(2);
+    expect(r.text).toMatch(/^Here is your order from /);
+  });
+
+  it('goes back to the model when a yes cannot be honoured because the preview expired', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script(order(cheap().id), { calls: [{ name: 'preview_order' }] }, { text: 'That preview had expired, so here is a fresh one. Shall I place it?' });
+    const genie = lean(llm);
+    await genie.runTurn(user, 'order me something cheap');
+    w.advance(6 * 60_000);
+    const late = await genie.runTurn(user, 'yes');
+    expect(codes(late)).toEqual(['place_order:CONFIRMATION_EXPIRED', 'preview_order:ok']);
+    expect(late.order).toBeUndefined();
+    expect(late.preview).toBeDefined();
+    expect(late.text).toMatch(/expired/);
+    expect(await listOrders(w.ctx, user)).toEqual([]);
+    // The fresh preview is confirmable the usual way.
+    expect((await genie.runTurn(user, 'yes')).order).toMatchObject({ status: 'PLACED' });
+  });
+
+  it('hands the model trimmed tool results, shrinks them to stubs when the turn ends, and never edits them again', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'search_restaurants', args: { query: 'dosa' } }] }, { text: 'Here are some dosas.' }, { text: 'Sure.' }, { text: 'Okay.' });
+    const genie = lean(llm);
+    const r = await genie.runTurn(user, 'dosa');
+
+    const during = llm.requests[1]!.messages.find((m) => m.role === 'tool')!;
+    const seen = JSON.parse(during.content);
+    expect(seen.restaurants.length).toBeGreaterThan(0);
+    expect(during.content).not.toMatch(/"description"|"open_hours"|"applied_filters"|"price_band"/);
+    expect(seen.restaurants[0].matching_dishes[0]).toMatchObject({ dish_id: expect.stringMatching(/^D\d{4}$/), price: expect.any(Number), allergens: expect.any(Array) });
+    // The trace shown in the UI still carries the full result.
+    expect(JSON.stringify(r.tools[0]!.result)).toMatch(/"description"/);
+
+    await genie.runTurn(user, 'thanks');
+    const after = llm.requests[2]!.messages.find((m) => m.role === 'tool')!;
+    const stub = JSON.parse(after.content);
+    expect(stub.note).toMatch(/Trimmed/);
+    expect(stub.shown[0]).toMatchObject({ dish_id: seen.restaurants[0].matching_dishes[0].dish_id, restaurant_id: seen.restaurants[0].restaurant_id });
+    expect(after.content.length).toBeLessThan(during.content.length / 2);
+    // The next message tells the model which options the user saw, with ids.
+    expect(llm.requests[2]!.messages.at(-1)!.content).toMatch(/options shown to the user last turn: 1\) .+ \[D\d{4}\] ₹\d+ at .+ \[R\d{3}\]/);
+
+    await genie.runTurn(user, 'ok');
+    const earlier = llm.requests[2]!.messages;
+    expect(llm.requests[3]!.messages.slice(0, earlier.length)).toEqual(earlier);
+  });
+
+  it('leaves the history untouched for a provider that replays its own reasoning', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'search_restaurants', args: { query: 'dosa' } }] }, { text: 'Here.' }, { text: 'Sure.' });
+    Object.defineProperty(llm, 'provider', { value: 'anthropic' });
+    const genie = lean(llm);
+    await genie.runTurn(user, 'dosa');
+    await genie.runTurn(user, 'thanks');
+    const during = llm.requests[1]!.messages.find((m) => m.role === 'tool')!;
+    const after = llm.requests[2]!.messages.find((m) => m.role === 'tool')!;
+    expect(after.content).toBe(during.content);
+  });
+});
+
+describe('lean mode: the model hands the preview over with then_preview', () => {
+  const lean = (llm: ScriptedLlm) => createGenie(w.ctx, { llm, lean: true });
+
+  it('previews through the real tool as soon as the last item is added, and ends the turn', async () => {
+    const user = await w.user();
+    const dish = cheap();
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'add_to_cart', args: { dish_id: dish.id, quantity: 2, then_preview: true } }] }, { text: 'THIS STEP MUST NOT RUN' });
+    const genie = lean(llm);
+    const r = await genie.runTurn(user, 'two of the cheap one');
+    expect(codes(r)).toEqual(['add_to_cart:ok', 'preview_order:ok']);
+    expect(llm.requests).toHaveLength(1);
+    expect(r.preview).toMatchObject({ total: dish.price * 2 });
+    expect(r.text).toContain(`2 × ${dish.name} — ₹${dish.price * 2}`);
+    // then_preview is a note to the loop: it never reaches the tool.
+    expect(r.tools[0]!.args).toEqual({ dish_id: dish.id, quantity: 2 });
+    expect((await genie.runTurn(user, 'yes')).order).toMatchObject({ status: 'PLACED', total: dish.price * 2 });
+    expect(llm.requests).toHaveLength(1);
+  });
+
+  it('does not preview while the model is still adding', async () => {
+    const user = await w.user();
+    const first = cheap();
+    const second = w.dish('Bengaluru', (d) => d.restaurantId === first.restaurantId && d.id !== first.id && d.vegType === 'veg' && d.allergens.length === 0);
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'add_to_cart', args: { dish_id: first.id } }] }, { calls: [{ name: 'add_to_cart', args: { dish_id: second.id, then_preview: true } }] });
+    const r = await lean(llm).runTurn(user, 'both of those');
+    expect(codes(r)).toEqual(['add_to_cart:ok', 'add_to_cart:ok', 'preview_order:ok']);
+    expect(r.preview!.items).toHaveLength(2);
+    expect(r.preview!.total).toBe(first.price + second.price);
+  });
+
+  it('a limit the user stated still stops the preview, and the model is told why', async () => {
+    const user = await w.user();
+    const dish = w.dish('Bengaluru', (d) => d.price > 320 && d.allergens.length === 0);
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'add_to_cart', args: { dish_id: dish.id, then_preview: true } }] }, { text: 'That one is over your ₹300 limit. Shall I look for something cheaper?' });
+    const r = await lean(llm).runTurn(user, 'something under 300');
+    expect(codes(r)).toEqual(['add_to_cart:ok', 'preview_order:OVER_BUDGET']);
+    expect(r.preview).toBeUndefined();
+    expect(llm.requests).toHaveLength(2);
+    const told = JSON.parse(llm.requests[1]!.messages.find((m) => m.role === 'tool')!.content);
+    expect(told.preview_error).toMatchObject({ code: 'OVER_BUDGET' });
+    expect(r.text).toMatch(/over your ₹300 limit/);
+  });
+
+  it('a blocked dish is not previewed, whatever the flag says', async () => {
+    const user = await w.user({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    const peanut = w.dish('Bengaluru', (d) => d.allergens.includes('peanut') && d.vegType === 'veg');
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'add_to_cart', args: { dish_id: peanut.id, then_preview: true } }] }, { text: 'That one has peanuts, so I did not add it.' });
+    const r = await lean(llm).runTurn(user, 'that peanut thing');
+    expect(codes(r)).toEqual(['add_to_cart:ALLERGEN_VIOLATION']);
+    expect(r.cart.items).toEqual([]);
+    expect(r.preview).toBeUndefined();
+  });
+
+  it('shows the model slim tool definitions in lean mode and the full ones otherwise', async () => {
+    const user = await w.user();
+    const leanLlm = new ScriptedLlm().script({ text: 'Hi.' });
+    await lean(leanLlm).runTurn(user, 'hello');
+    const plainLlm = new ScriptedLlm().script({ text: 'Hi.' });
+    await createGenie(w.ctx, { llm: plainLlm }).runTurn(await w.user(), 'hello');
+    const tool = (llm: ScriptedLlm, name: string) => llm.requests[0]!.tools.find((t) => t.name === name)!;
+    expect(leanLlm.requests[0]!.tools.map((t) => t.name)).toEqual(plainLlm.requests[0]!.tools.map((t) => t.name));
+    expect(tool(leanLlm, 'search_restaurants').description).toBe("Find open restaurants and dishes in the user's city.");
+    expect(JSON.stringify(leanLlm.requests[0]!.tools).length).toBeLessThan(JSON.stringify(plainLlm.requests[0]!.tools).length * 0.75);
+    expect((tool(leanLlm, 'add_to_cart').inputSchema as any).properties).toHaveProperty('then_preview');
+    expect((tool(plainLlm, 'add_to_cart').inputSchema as any).properties).not.toHaveProperty('then_preview');
+    expect(leanLlm.requests[0]!.system).toMatch(/then_preview=true/);
+    expect(plainLlm.requests[0]!.system).not.toMatch(/then_preview/);
+  });
+});
+
+describe('what the user said earlier is kept for the model', () => {
+  const lean = (llm: ScriptedLlm) => createGenie(w.ctx, { llm, lean: true });
+  const contextOf = (llm: ScriptedLlm, request: number) => llm.requests[request]!.messages.filter((m) => m.role === 'user').at(-1)!.content;
+
+  it('a quantity survives a clarifying question, and is dropped once something is in the cart', async () => {
+    const user = await w.user();
+    const dish = cheap();
+    const llm = new ScriptedLlm().script(
+      { calls: [{ name: 'ask_clarifying_question', args: { question: 'Which cuisine?', options: ['South Indian', 'North Indian'] } }] },
+      { calls: [{ name: 'add_to_cart', args: { dish_id: dish.id, quantity: 10, then_preview: true } }] },
+      { text: 'Sure.' },
+    );
+    const genie = lean(llm);
+    await genie.runTurn(user, 'order 10 lunches for the office');
+    expect(contextOf(llm, 0)).not.toMatch(/portions the user asked for earlier/); // it is in the message itself
+    await genie.runTurn(user, 'South Indian');
+    expect(contextOf(llm, 1)).toMatch(/portions the user asked for earlier, not in the cart yet: 10/);
+    await genie.runTurn(user, 'thanks');
+    expect(contextOf(llm, 2)).not.toMatch(/portions the user asked for earlier/);
+  });
+
+  it('a swap the user was already told about is not explained a second time', async () => {
+    const user = await w.user({ diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' });
+    const safe = w.dish('Chennai', (d) => d.vegType === 'nonveg' && !d.allergens.includes('shellfish') && /fish/i.test(d.name));
+    const llm = new ScriptedLlm().script(
+      { calls: [{ name: 'search_restaurants', args: { query: 'prawn curry' } }] },
+      { text: 'Prawn curry has shellfish. Here are safe fish dishes instead.' },
+      { calls: [{ name: 'search_restaurants', args: { query: 'prawn curry' } }] },
+      { calls: [{ name: 'add_to_cart', args: { dish_id: safe.id, then_preview: true } }] },
+      { text: 'THIS STEP MUST NOT RUN' },
+    );
+    const genie = lean(llm);
+    await genie.runTurn(user, 'I want prawn curry');
+    const r = await genie.runTurn(user, 'ok, a fish one then');
+    expect(llm.requests).toHaveLength(4);
+    expect(r.text).toMatch(/^Here is your order from /);
+  });
+});
+
+describe('a model that answers with nothing', () => {
+  it('is asked once more, and the second answer is used', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script({ text: '' }, { text: 'Hello! What would you like to eat?' });
+    const r = await createGenie(w.ctx, { llm }).runTurn(user, 'hi');
+    expect(llm.requests).toHaveLength(2);
+    expect(r.text).toBe('Hello! What would you like to eat?');
+    expect(r.usage.llm_calls).toBe(2); // the empty call is still counted
+  });
+
+  it('is not asked a third time, and the user is told plainly', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script({ text: '' }, { text: '' }, { text: 'THIS STEP MUST NOT RUN' });
+    const r = await createGenie(w.ctx, { llm }).runTurn(user, 'hi');
+    expect(llm.requests).toHaveLength(2);
+    expect(r.text).toBe('Sorry, I could not get an answer just now. Please send that again.');
+  });
+});
+
+describe('a request with nothing to search on', () => {
+  const hint = /names nothing to search on/;
+  const contextFor = async (message: string, profile?: Parameters<World['user']>[0]) => {
+    const llm = new ScriptedLlm().script({ text: 'ok' });
+    await createGenie(w.ctx, { llm }).runTurn(await w.user(profile), message);
+    return llm.requests[0]!.messages.at(-1)!.content;
+  };
+
+  it('is pointed out to the model by the app', async () => {
+    expect(await contextFor('something nice')).toMatch(hint);
+    expect(await contextFor("I'm hungry")).toMatch(hint);
+    expect(await contextFor('order food')).toMatch(hint);
+  });
+
+  it('is not claimed when there is something to go on, or when the message is not a food request', async () => {
+    for (const message of ['masala dosa', 'something spicy under 300', 'a light jain lunch', 'chinese food', 'hi', 'track my order', 'yes', 'make it two']) {
+      expect(await contextFor(message), message).not.toMatch(hint);
+    }
+  });
+
+  it('is not repeated once the user has answered a question', async () => {
+    const user = await w.user();
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'ask_clarifying_question', args: { question: 'What are you in the mood for?', options: ['South Indian', 'Chinese'] } }] }, { text: 'ok' });
+    const genie = createGenie(w.ctx, { llm });
+    await genie.runTurn(user, 'something nice');
+    await genie.runTurn(user, 'surprise me');
+    expect(llm.requests[0]!.messages.at(-1)!.content).toMatch(hint);
+    expect(llm.requests[1]!.messages.at(-1)!.content).not.toMatch(hint);
+  });
+});
+
+describe('the dish the user named is itself off limits', () => {
+  const lean = (llm: ScriptedLlm) => createGenie(w.ctx, { llm, lean: true });
+  const flagged = /what the user asked for cannot be ordered for them: .*contains egg/;
+
+  it('the app tells the model, and explains the swap itself when the model goes straight to a substitute', async () => {
+    const user = await w.user({ diet: 'nonveg', allergens: ['egg'], city: 'Chennai' });
+    const safe = w.dish('Chennai', (d) => !d.allergens.includes('egg') && /fried rice/i.test(d.name));
+    const llm = new ScriptedLlm().script({ calls: [{ name: 'search_restaurants', args: { query: 'fried rice' } }] }, { calls: [{ name: 'add_to_cart', args: { dish_id: safe.id, then_preview: true } }] }, { text: 'THIS STEP MUST NOT RUN' });
+    const r = await lean(llm).runTurn(user, 'egg fried rice please');
+    expect(llm.requests[0]!.messages.at(-1)!.content).toMatch(flagged);
+    expect(llm.requests).toHaveLength(2);
+    expect(r.text).toMatch(/^I cannot order that for you: .*contains egg.*\. I picked the closest safe dish instead\. Here is your order from /);
+    expect(r.text).toContain(`1 × ${safe.name} — ₹${safe.price}`);
+    expect(r.text).toMatch(/Shall I place it\?$/);
+    expect(r.preview!.items.every((i) => i.dish_id === safe.id)).toBe(true);
+  });
+
+  it('is claimed only when nothing that matches the request is safe', async () => {
+    const ask = async (message: string, profile: Parameters<World['user']>[0]) => {
+      const llm = new ScriptedLlm().script({ text: 'ok' });
+      await lean(llm).runTurn(await w.user(profile), message);
+      return llm.requests[0]!.messages.at(-1)!.content;
+    };
+    expect(await ask('egg fried rice please', { diet: 'nonveg', allergens: [], city: 'Chennai' })).not.toMatch(/cannot be ordered for them/);
+    expect(await ask('masala dosa, no peanuts', { diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' })).not.toMatch(/cannot be ordered for them/);
+    // A real trap in the dataset: every vegetarian Chinese dish in Bengaluru contains soy.
+    expect(await ask('chinese food, I am allergic to soy', { diet: 'veg', allergens: ['soy'], city: 'Bengaluru' })).toMatch(/cannot be ordered for them: .*contains soy/);
+    expect(await ask('I want prawn curry', { diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' })).toMatch(/cannot be ordered for them: .*shellfish/);
+    // Not a request for food, even though it names a dish this user may not have.
+    expect(await ask('where is my prawn curry order?', { diet: 'nonveg', allergens: ['shellfish'], city: 'Chennai' })).not.toMatch(/cannot be ordered for them/);
+  });
+});

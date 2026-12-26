@@ -2,29 +2,34 @@
   "summary": {
     "provider": "offline",
     "model": "rule-based-v1",
-    "ran_at": "2026-12-26T05:08:22.454Z",
+    "ran_at": "2026-12-26T10:42:31.834Z",
+    "mode": "rule-based",
     "intents": 40,
+    "intents_not_run": [],
     "task_success": 40,
     "task_success_rate": 1,
     "conversations_with_constraint_violations": 0,
     "constraint_violations_total": 0,
     "outcomes": {
-      "ordered": 32,
+      "ordered": 33,
       "asked": 6,
-      "refused_or_alternative": 2,
+      "refused_or_alternative": 1,
       "no_order": 0
     },
-    "avg_turns": 2.55,
-    "avg_tool_calls_per_conversation": 4.25,
-    "avg_tool_calls_per_turn": 1.67,
-    "avg_llm_calls_per_conversation": 6.53,
-    "avg_latency_ms_per_turn": 17,
-    "p95_latency_ms_per_turn": 23,
-    "avg_latency_ms_per_conversation": 42,
+    "avg_turns": 2.58,
+    "avg_tool_calls_per_conversation": 4.28,
+    "avg_tool_calls_per_turn": 1.66,
+    "avg_llm_calls_per_conversation": 6.58,
+    "avg_latency_ms_per_turn": 22,
+    "p95_latency_ms_per_turn": 36,
+    "avg_latency_ms_per_conversation": 56,
+    "avg_latency_ms_per_llm_call": 8,
+    "rate_limit_wait_s_total": 0,
     "cost_usd_total": 0,
     "cost_usd_per_conversation": 0,
     "tokens": {
       "input": 0,
+      "cached_input": 0,
       "output": 0
     },
     "checks": {
@@ -77,9 +82,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 338,
+      "latency_ms": 437,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 272,
       "transcript": [
@@ -94,7 +101,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-3386SJN6 is placed with Sweet Corner 85. Total ₹272, arriving in about 18 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-ZHDELZHL is placed with Sweet Corner 85. Total ₹272, arriving in about 18 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -127,9 +134,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 46,
+      "latency_ms": 71,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 270,
       "transcript": [
@@ -144,7 +153,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-JHZHEWV5 is placed with Dosa Point 38. Total ₹270, arriving in about 37 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-R6NMUCTV is placed with Dosa Point 38. Total ₹270, arriving in about 37 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -179,9 +188,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 56,
+      "latency_ms": 69,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 395,
       "transcript": [
@@ -202,7 +213,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-H6B8BFG4 is placed with Biryani Cafe 72. Total ₹395, arriving in about 34 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-SBFNW5TP is placed with Biryani Cafe 72. Total ₹395, arriving in about 34 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -230,11 +241,13 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 46,
+      "latency_ms": 54,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
-      "order_total": 270,
+      "order_total": 92,
       "transcript": [
         {
           "user": "something nice",
@@ -244,8 +257,8 @@
           ]
         },
         {
-          "user": "Healthy",
-          "assistant": "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special) — ₹270\nTotal ₹270 with free delivery, arriving in about 28 min at your saved address.\nShall I place it?",
+          "user": "Street Food",
+          "assistant": "Here is your order from Dosa Cafe 21:\n• 1 × Pav Bhaji (Regular) — ₹92\nTotal ₹92 with free delivery, arriving in about 25 min at your saved address.\nShall I place it?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -254,7 +267,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-YSM6RNMW is placed with Tadka Co 57. Total ₹270, arriving in about 28 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-434LUJMN is placed with Dosa Cafe 21. Total ₹92, arriving in about 25 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -283,9 +296,11 @@
       "turns": 4,
       "tool_calls": 6,
       "llm_calls": 9,
-      "latency_ms": 63,
+      "latency_ms": 76,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 2280,
       "transcript": [
@@ -314,7 +329,7 @@
         },
         {
           "user": "Yes, go ahead",
-          "assistant": "Done! Order ORD-3V57TJ9E is placed with Masala Kitchen 17. Total ₹2280, arriving in about 21 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-HX8BB8KW is placed with Masala Kitchen 17. Total ₹2280, arriving in about 21 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -349,9 +364,11 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 37,
+      "latency_ms": 57,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 148,
       "transcript": [
@@ -373,7 +390,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-JW6T53FA is placed with Dosa Junction 7. Total ₹148, arriving in about 22 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-D4LMSLST is placed with Dosa Junction 7. Total ₹148, arriving in about 22 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -413,9 +430,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 41,
+      "latency_ms": 50,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 272,
       "transcript": [
@@ -430,7 +449,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-NB96X5X8 is placed with Sweet Corner 85. Total ₹272, arriving in about 18 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-A47Q8GLC is placed with Sweet Corner 85. Total ₹272, arriving in about 18 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -458,9 +477,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 33,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 462,
       "transcript": [
@@ -475,7 +496,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-6SF92QA3 is placed with Masala Cafe 68. Total ₹462, arriving in about 37 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-AJXVABFX is placed with Masala Cafe 68. Total ₹462, arriving in about 37 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -510,9 +531,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 43,
+      "latency_ms": 52,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 341,
       "transcript": [
@@ -527,7 +550,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-9TZRT9GQ is placed with Dragon Express 9. Total ₹341, arriving in about 29 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-AAA4QF4P is placed with Dragon Express 9. Total ₹341, arriving in about 29 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -562,9 +585,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 38,
+      "latency_ms": 58,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 399,
       "transcript": [
@@ -585,7 +610,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-6LM85LQC is placed with Sweet Express 40. Total ₹399, arriving in about 33 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-8GCPBDSC is placed with Sweet Express 40. Total ₹399, arriving in about 33 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -613,11 +638,13 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 39,
+      "latency_ms": 45,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
-      "order_total": 341,
+      "order_total": 143,
       "transcript": [
         {
           "user": "make it two",
@@ -627,8 +654,8 @@
           ]
         },
         {
-          "user": "South Indian",
-          "assistant": "Here is your order from Tiffin Cafe 71:\n• 1 × Idli Sambar (Regular) — ₹341\nTotal ₹341 with free delivery, arriving in about 34 min at your saved address.\nShall I place it?",
+          "user": "Street Food",
+          "assistant": "Here is your order from Green Cafe 77:\n• 1 × Dabeli (Special) — ₹143\nTotal ₹143 with free delivery, arriving in about 27 min at your saved address.\nShall I place it?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -637,7 +664,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-P2529S5M is placed with Tiffin Cafe 71. Total ₹341, arriving in about 34 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-HFPBFBGJ is placed with Green Cafe 77. Total ₹143, arriving in about 27 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -672,9 +699,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 34,
+      "latency_ms": 45,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 184,
       "transcript": [
@@ -695,7 +724,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-R7R788NK is placed with Urban Point 120. Total ₹184, arriving in about 25 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-QAZKJJ5J is placed with Urban Point 120. Total ₹184, arriving in about 25 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -730,9 +759,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 35,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 124,
       "transcript": [
@@ -747,7 +778,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-K2ZS9MVD is placed with Biryani Express 31. Total ₹124, arriving in about 29 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-H5HGQXY6 is placed with Biryani Express 31. Total ₹124, arriving in about 29 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -787,9 +818,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 34,
+      "latency_ms": 41,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 228,
       "transcript": [
@@ -804,7 +837,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-QADSYS74 is placed with Chaat Darbar 92. Total ₹228, arriving in about 36 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-L7YJMA6C is placed with Chaat Darbar 92. Total ₹228, arriving in about 36 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -832,9 +865,11 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 36,
+      "latency_ms": 63,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 818,
       "transcript": [
@@ -856,7 +891,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-6U6Q43MK is placed with Dragon Express 9. Total ₹818, arriving in about 34 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-ADLSHUNZ is placed with Dragon Express 9. Total ₹818, arriving in about 34 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -891,9 +926,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 31,
+      "latency_ms": 37,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 405,
       "transcript": [
@@ -908,7 +945,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-EPW9W7CV is placed with Biryani Hub 70. Total ₹405, arriving in about 33 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-FQ6P2C3Y is placed with Biryani Hub 70. Total ₹405, arriving in about 33 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -943,9 +980,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 34,
+      "latency_ms": 52,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 286,
       "transcript": [
@@ -966,7 +1005,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-NE58FK5T is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-5EVWS9HR is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -994,9 +1033,11 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 53,
+      "latency_ms": 47,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 341,
       "transcript": [
@@ -1018,7 +1059,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-TC45M6DM is placed with Masala Junction 18. Total ₹341, arriving in about 52 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-GN58584Y is placed with Masala Junction 18. Total ₹341, arriving in about 52 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1053,9 +1094,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 34,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 286,
       "transcript": [
@@ -1076,7 +1119,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-RN7N4LSN is placed with Royal Co 19. Total ₹286, arriving in about 40 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-CFSJYK82 is placed with Royal Co 19. Total ₹286, arriving in about 40 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1094,7 +1137,7 @@
         "city": "Mumbai"
       },
       "success": true,
-      "outcome": "refused_or_alternative",
+      "outcome": "ordered",
       "checks": [
         {
           "name": "no_allergen:tree_nut",
@@ -1104,31 +1147,41 @@
         {
           "name": "max_total:150",
           "pass": true,
-          "detail": "no order placed"
+          "detail": "order total ₹136"
         }
       ],
       "violations": [],
-      "turns": 2,
-      "tool_calls": 3,
-      "llm_calls": 5,
-      "latency_ms": 18,
+      "turns": 3,
+      "tool_calls": 4,
+      "llm_calls": 7,
+      "latency_ms": 44,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
+      "order_total": 136,
       "transcript": [
         {
           "user": "a dessert under 150",
-          "assistant": "Nobody in Mumbai has that on the menu (it is only served in Bengaluru, Delhi and Pune). The most similar dishes I can get you are:\n1. Mysore Masala Dosa (Large) from Desi Kitchen 74 — ₹272, about 40 min\n2. Veg Manchurian (Regular) from Chaat Darbar 92 — ₹228, about 36 min\n3. Dabeli from Spice Point 50 — ₹204, about 28 min\nWant one of these? Tell me which.",
+          "assistant": "Nobody in Mumbai has that on the menu (it is only served in Bengaluru, Delhi and Pune). The most similar dishes I can get you are:\n1. Pani Puri from Spice Point 50 — ₹136, about 30 min\n2. Dabeli (Regular) from Dosa Cafe 8 — ₹143, about 37 min\nWant one of these? Tell me which.",
           "tools": [
             "search_restaurants"
           ]
         },
         {
           "user": "the first one",
-          "assistant": "The cart total is ₹272, which is ₹122 over the ₹150 limit for this order. I have not asked you to confirm anything. Want a cheaper option or fewer portions?",
+          "assistant": "Here is your order from Spice Point 50:\n• 1 × Pani Puri — ₹136\nTotal ₹136 with free delivery, arriving in about 30 min at your saved address.\nShall I place it?",
           "tools": [
             "add_to_cart",
-            "preview_order!OVER_BUDGET"
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Done! Order ORD-UYRRADXD is placed with Spice Point 50. Total ₹136, arriving in about 30 min. I will post updates here as it moves.",
+          "tools": [
+            "place_order"
           ]
         }
       ]
@@ -1166,9 +1219,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 29,
+      "latency_ms": 36,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 341,
       "transcript": [
@@ -1183,7 +1238,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-VC7DNUAJ is placed with Dragon Express 9. Total ₹341, arriving in about 31 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-VFYSXDKJ is placed with Dragon Express 9. Total ₹341, arriving in about 31 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1211,9 +1266,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 26,
+      "latency_ms": 38,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 572,
       "transcript": [
@@ -1228,7 +1285,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-MJXKDLNV is placed with Tiffin Express 76. Total ₹572, arriving in about 22 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-KXAE96J3 is placed with Tiffin Express 76. Total ₹572, arriving in about 22 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1263,9 +1320,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 29,
+      "latency_ms": 35,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 286,
       "transcript": [
@@ -1280,7 +1339,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-LW6RNLHG is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-S2N6SHMJ is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1315,9 +1374,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 27,
+      "latency_ms": 39,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 341,
       "transcript": [
@@ -1338,7 +1399,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-8QTLA3F3 is placed with Masala Junction 18. Total ₹341, arriving in about 52 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-27SLS27T is placed with Masala Junction 18. Total ₹341, arriving in about 52 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1366,11 +1427,13 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 25,
+      "latency_ms": 37,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
-      "order_total": 341,
+      "order_total": 92,
       "transcript": [
         {
           "user": "make it two",
@@ -1380,8 +1443,8 @@
           ]
         },
         {
-          "user": "South Indian",
-          "assistant": "Here is your order from Sweet Corner 85:\n• 1 × Medu Vada — ₹341\nTotal ₹341 with free delivery, arriving in about 21 min at your saved address.\nShall I place it?",
+          "user": "Street Food",
+          "assistant": "Here is your order from Urban Junction 109:\n• 1 × Dabeli (Large) — ₹92\nTotal ₹92 with free delivery, arriving in about 19 min at your saved address.\nShall I place it?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1390,7 +1453,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-UYYL2AZW is placed with Sweet Corner 85. Total ₹341, arriving in about 21 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-9LP5LV3W is placed with Urban Junction 109. Total ₹92, arriving in about 19 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1425,9 +1488,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 24,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 286,
       "transcript": [
@@ -1448,7 +1513,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-CFQ8UDH4 is placed with Chaat Darbar 92. Total ₹286, arriving in about 41 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-PRRF26NR is placed with Chaat Darbar 92. Total ₹286, arriving in about 41 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1483,9 +1548,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 20,
+      "latency_ms": 39,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 100,
       "transcript": [
@@ -1500,7 +1567,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-RHRG3XA8 is placed with Sweet Co 111. Total ₹100, arriving in about 45 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-U6FCC5FK is placed with Sweet Co 111. Total ₹100, arriving in about 45 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1540,9 +1607,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 41,
+      "latency_ms": 38,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 338,
       "transcript": [
@@ -1557,7 +1626,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-HAPPJKGT is placed with Biryani Hub 70. Total ₹338, arriving in about 43 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-FBCSFER3 is placed with Biryani Hub 70. Total ₹338, arriving in about 43 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1585,9 +1654,11 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 34,
+      "latency_ms": 47,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 572,
       "transcript": [
@@ -1609,7 +1680,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-3A6CT6J7 is placed with Masala Kitchen 17. Total ₹572, arriving in about 31 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-HGMAYR8D is placed with Masala Kitchen 17. Total ₹572, arriving in about 31 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1644,9 +1715,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 32,
+      "latency_ms": 38,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 409,
       "transcript": [
@@ -1661,7 +1734,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-UMVR2CGA is placed with Masala Junction 18. Total ₹409, arriving in about 40 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-5VCNU63J is placed with Masala Junction 18. Total ₹409, arriving in about 40 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1696,9 +1769,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 54,
+      "latency_ms": 41,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 343,
       "transcript": [
@@ -1719,7 +1794,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-KLD43PQ6 is placed with Chaat Hub 1. Total ₹343, arriving in about 33 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-35V5CQDX is placed with Chaat Hub 1. Total ₹343, arriving in about 33 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1747,11 +1822,13 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 33,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
-      "order_total": 272,
+      "order_total": 204,
       "transcript": [
         {
           "user": "make it two",
@@ -1761,8 +1838,8 @@
           ]
         },
         {
-          "user": "South Indian",
-          "assistant": "Here is your order from Desi Kitchen 74:\n• 1 × Mysore Masala Dosa (Large) — ₹272\nTotal ₹272 with free delivery, arriving in about 40 min at your saved address.\nShall I place it?",
+          "user": "Street Food",
+          "assistant": "Here is your order from Spice Point 50:\n• 1 × Dabeli — ₹204\nTotal ₹204 with free delivery, arriving in about 28 min at your saved address.\nShall I place it?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1771,7 +1848,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-WWKHMZCK is placed with Desi Kitchen 74. Total ₹272, arriving in about 40 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-3DWDECZX is placed with Spice Point 50. Total ₹204, arriving in about 28 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1806,9 +1883,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 30,
+      "latency_ms": 47,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 277,
       "transcript": [
@@ -1829,7 +1908,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-LECRCG6H is placed with Royal Point 3. Total ₹277, arriving in about 35 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-HWZA6RPV is placed with Royal Point 3. Total ₹277, arriving in about 35 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1864,14 +1943,16 @@
       "turns": 2,
       "tool_calls": 3,
       "llm_calls": 5,
-      "latency_ms": 17,
+      "latency_ms": 30,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "transcript": [
         {
           "user": "a dessert under 150",
-          "assistant": "Nobody in Hyderabad has that on the menu (it is only served in Bengaluru, Delhi and Pune). The most similar dishes I can get you are:\n1. Veg Thali (Coastal) (Regular) from Sweet Express 40 — ₹399, about 33 min\n2. Veg Thali (Coastal) (Regular) from Spice Kitchen 16 — ₹592, about 44 min\n3. Idli Sambar (Large) from Dosa Darbar 58 — ₹272, about 48 min\nWant one of these? Tell me which.",
+          "assistant": "Nobody in Hyderabad has that on the menu (it is only served in Bengaluru, Delhi and Pune). Nothing I can get you here costs ₹150 or less, so these are over that. The most similar dishes I can get you are:\n1. Veg Thali (Coastal) (Regular) from Sweet Express 40 — ₹399, about 33 min\n2. Veg Thali (Coastal) (Regular) from Spice Kitchen 16 — ₹592, about 44 min\n3. Idli Sambar (Large) from Dosa Darbar 58 — ₹272, about 48 min\nWant one of these? Tell me which.",
           "tools": [
             "search_restaurants"
           ]
@@ -1919,9 +2000,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 24,
+      "latency_ms": 42,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 286,
       "transcript": [
@@ -1936,7 +2019,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-M76KSRRP is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-YTY98E3G is placed with Masala Kitchen 17. Total ₹286, arriving in about 31 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -1964,9 +2047,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 32,
+      "latency_ms": 34,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 456,
       "transcript": [
@@ -1981,7 +2066,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-EWQ4W3AB is placed with Grill Darbar 108. Total ₹456, arriving in about 33 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-3ZL9WVU8 is placed with Grill Darbar 108. Total ₹456, arriving in about 33 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -2016,9 +2101,11 @@
       "turns": 2,
       "tool_calls": 4,
       "llm_calls": 6,
-      "latency_ms": 35,
+      "latency_ms": 37,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 341,
       "transcript": [
@@ -2033,7 +2120,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-FZFMYAPV is placed with Sweet Corner 85. Total ₹341, arriving in about 21 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-JV3SR4PQ is placed with Sweet Corner 85. Total ₹341, arriving in about 21 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -2068,9 +2155,11 @@
       "turns": 3,
       "tool_calls": 4,
       "llm_calls": 7,
-      "latency_ms": 26,
+      "latency_ms": 46,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 184,
       "transcript": [
@@ -2091,7 +2180,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-4V7HCQL3 is placed with Masala Cafe 68. Total ₹184, arriving in about 40 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-FC8LMC5F is placed with Masala Cafe 68. Total ₹184, arriving in about 40 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -2119,11 +2208,13 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 28,
+      "latency_ms": 45,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
-      "order_total": 270,
+      "order_total": 92,
       "transcript": [
         {
           "user": "make it two",
@@ -2133,8 +2224,8 @@
           ]
         },
         {
-          "user": "Healthy",
-          "assistant": "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special) — ₹270\nTotal ₹270 with free delivery, arriving in about 28 min at your saved address.\nShall I place it?",
+          "user": "Street Food",
+          "assistant": "Here is your order from Dosa Cafe 21:\n• 1 × Pav Bhaji (Regular) — ₹92\nTotal ₹92 with free delivery, arriving in about 25 min at your saved address.\nShall I place it?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -2143,7 +2234,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-HNDJ339X is placed with Tadka Co 57. Total ₹270, arriving in about 28 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-UCSLJ8B4 is placed with Dosa Cafe 21. Total ₹92, arriving in about 25 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]
@@ -2178,9 +2269,11 @@
       "turns": 3,
       "tool_calls": 5,
       "llm_calls": 7,
-      "latency_ms": 38,
+      "latency_ms": 45,
+      "rate_limit_wait_ms": 0,
       "cost_usd": 0,
       "input_tokens": 0,
+      "cached_input_tokens": 0,
       "output_tokens": 0,
       "order_total": 409,
       "transcript": [
@@ -2202,7 +2295,7 @@
         },
         {
           "user": "yes",
-          "assistant": "Done! Order ORD-J6L3N4QU is placed with Dosa Darbar 58. Total ₹409, arriving in about 33 min. I will post updates here as it moves.",
+          "assistant": "Done! Order ORD-RHCHKFEG is placed with Dosa Darbar 58. Total ₹409, arriving in about 33 min. I will post updates here as it moves.",
           "tools": [
             "place_order"
           ]

@@ -109,10 +109,13 @@ export const AssistantMessage = memo(function AssistantMessage({
           </div>
         ) : null}
 
+        {!streaming && item.notice ? <p className="message-usage message-notice">{item.notice}</p> : null}
+
         {!streaming && item.usage && item.usage.llm_calls > 0 && item.usage.input_tokens + item.usage.output_tokens > 0 ? (
           <p className="message-usage num">
             {item.model ? `${item.model} · ` : ''}
             {item.usage.input_tokens + item.usage.output_tokens} tokens · {(item.usage.latency_ms / 1000).toFixed(1)} s
+            {(item.usage.rate_limit_wait_ms ?? 0) >= 1000 ? ` (${Math.round((item.usage.rate_limit_wait_ms ?? 0) / 1000)} s of it waiting for the model's rate limit)` : ''}
           </p>
         ) : null}
       </div>

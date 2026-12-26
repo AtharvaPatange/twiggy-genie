@@ -738,6 +738,13 @@ ol.rich-list {
   color: var(--text-3);
 }
 
+/* "A different model answered this": worth a glance, not an alarm. */
+.message-notice {
+  padding-left: 8px;
+  border-left: 2px solid var(--warn-border);
+  color: var(--text-2);
+}
+
 .quick-replies {
   margin-top: 2px;
 }

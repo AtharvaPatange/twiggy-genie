@@ -176,6 +176,7 @@ export const TOOLS: ToolDef[] = [
         .describe("Matching dishes hidden because of the user's diet or allergens. They cannot be ordered."),
       closed_matches: z.array(z.object({ restaurant_id: z.string(), name: z.string() })).optional(),
       alternatives: z.array(restaurantResult).optional().describe('Closest safe substitutes, when everything that matched was blocked or is not served in this city'),
+      alternatives_outside_limits: z.boolean().optional().describe('True when no safe dish fits the price, time or spice limits of this search, so the alternatives do not either'),
       near_misses: z.object({ count: z.number(), cheapest_price: z.number(), fastest_eta_minutes: z.number() }).optional(),
       not_in_city: z.object({ served_in: z.array(z.string()) }).optional().describe('Present when the dish exists on Twiggy but no restaurant in the user\'s city serves it'),
       ignored_terms: z.array(z.string()).optional(),

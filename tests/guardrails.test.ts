@@ -202,6 +202,24 @@ describe('search', () => {
     expect(result.not_in_city!.served_in).toEqual(['Chennai', 'Hyderabad', 'Mumbai']);
   });
 
+  it('keeps alternatives inside the price limit when a safe dish fits, and says so when none does', async () => {
+    // Nobody in Hyderabad serves a dessert, so every dessert search there ends in alternatives.
+    const user = await w.user({ diet: 'nonveg', allergens: [], city: 'Hyderabad' });
+    const prices = (r: ReturnType<typeof searchRestaurants>) => (r.alternatives ?? []).flatMap((a) => a.matching_dishes.map((d) => d.price));
+
+    const fits = searchRestaurants(w.ctx, user, { query: 'a dessert under 300' });
+    expect(fits.restaurants).toEqual([]);
+    expect(prices(fits).length).toBeGreaterThan(0);
+    expect(Math.max(...prices(fits))).toBeLessThanOrEqual(300);
+    expect(fits.alternatives_outside_limits).toBeUndefined();
+
+    const none = searchRestaurants(w.ctx, user, { query: 'a dessert under 20' });
+    expect(prices(none).length).toBeGreaterThan(0);
+    expect(Math.min(...prices(none))).toBeGreaterThan(20);
+    expect(none.alternatives_outside_limits).toBe(true);
+    expect(none.notes.join(' ')).toMatch(/None of the "alternatives" fits the price/);
+  });
+
   it('hides closed restaurants and reports them', async () => {
     const closed = w.ctx.catalog.restaurant('R013')!;
     const user = await w.user({ diet: 'nonveg', allergens: [], city: closed.city });

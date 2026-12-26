@@ -14,6 +14,15 @@
  *     extracted in code and pinned onto every search, add and preview.
  *   - At most one clarifying question in a row.
  *
+ * With a real model the loop also runs "lean" (GENIE_LEAN, on by default):
+ *
+ *   - A plain yes to a preview from an earlier turn is acted on by this file,
+ *     through the same gate, with no model call at all.
+ *   - The message that presents a preview, and the one that confirms an order,
+ *     are written here from the server's numbers, not paraphrased by a model.
+ *   - The model is handed trimmed tool results, and when a turn ends they
+ *     shrink to one-line stubs, so a conversation stays a few thousand tokens.
+ *
  * Genie reaches the commerce layer only through a real MCP client: it gets
  * exactly the tools, schemas and guardrails that an external client gets.
  */
@@ -25,13 +34,15 @@ import type { CartView } from '../commerce/cart.js';
 import { buildConstraints, checkDish } from '../commerce/guardrails.js';
 import type { OrderView, PreviewView } from '../commerce/orders.js';
 import type { AppContext } from '../context.js';
-import { hasOrderableMatch } from '../catalog/search.js';
+import { hasOrderableMatch, searchRestaurants } from '../catalog/search.js';
 import { AppError } from '../domain/errors.js';
 import type { User } from '../domain/types.js';
 import { connectInMemory, normaliseArgs } from '../mcp/server.js';
 import { TOOL_BY_NAME } from '../mcp/tools.js';
 import { createLlm } from './llm/index.js';
-import { SYSTEM_PROMPT, contextBlock, mealTime, starterSuggestions, stripContextMarkers } from './prompts.js';
+import { isOrderRequest, nothingToSearchOn } from './llm/offline.js';
+import { LEAN_SYSTEM_PROMPT, SYSTEM_PROMPT, contextBlock, mealTime, starterSuggestions, stripContextMarkers } from './prompts.js';
+import { looksHinglish, orderPlacedText, previewText, secondAskText } from './wording.js';
 import type {
   ChatMessage, GenieEvent, LlmClient, Offer, OrderConstraints, SessionState, ToolCall, ToolSpec, ToolTrace, TranscriptItem, TurnContext, TurnUsage,
 } from './types.js';
@@ -145,6 +156,114 @@ function summarise(name: string, ok: boolean, data: any): string {
   }
 }
 
+/** Fields a model does not need to choose and explain a dish: they repeat other fields or only matter to a UI. */
+const MODEL_DROP = new Set([
+  'description', 'open_hours', 'price_band', 'travel_minutes', 'distance_km', 'match', 'applied_filters', 'jain_friendly', 'prep_minutes',
+  'expires_at', 'expires_in_seconds', 'delivery_fee', 'subtotal', 'next_step', 'item_count', 'total_restaurants', 'matching_dish_count', 'ignored_terms',
+]);
+
+function prune(value: unknown, depth = 0): unknown {
+  if (Array.isArray(value)) return value.map((v) => prune(v, depth + 1));
+  if (!value || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (MODEL_DROP.has(k) || (k === 'is_open' && v === true) || (k === 'city' && depth > 0)) continue;
+    out[k] = prune(v, depth + 1);
+  }
+  return out;
+}
+
+/**
+ * What a real model is shown of a tool result: the same facts, without the
+ * repetition. Errors pass through whole, because their hint is the point.
+ * Restaurant descriptions (third-party text) are among the fields left out.
+ */
+export function forModel(name: string, ok: boolean, data: any): unknown {
+  if (!ok || !data || typeof data !== 'object') return data;
+  const view = prune(data) as Record<string, any>;
+  if (name === 'get_menu' && Array.isArray(data.dishes)) {
+    view.recommended = (data.recommended ?? []).map((d: any) => d.dish_id);
+    view.dishes = (data.dishes as any[]).filter((d) => d.orderable).map((d) => {
+      const { orderable: _orderable, blocked_reasons: _reasons, ...rest } = prune(d) as Record<string, unknown>;
+      return rest;
+    });
+    // Dishes this user cannot order, grouped by reason: names only, since they cannot be added anyway.
+    const groups = new Map<string, string[]>();
+    for (const d of (data.dishes as any[]).filter((x) => !x.orderable)) {
+      const why = String(d.blocked_reasons?.[0] ?? 'not available').replace(d.name, '').replace(/^\s+/, '').slice(0, 120);
+      groups.set(why, [...(groups.get(why) ?? []), d.name]);
+    }
+    if (groups.size) view.not_orderable = [...groups.entries()].map(([why, dishes]) => ({ why, dishes: dishes.slice(0, 12), count: dishes.length }));
+  }
+  return view;
+}
+
+/** What is left of a tool result in the history once its turn is over: enough to refer back to, nothing more. */
+export function stubFor(name: string, ok: boolean, data: any, summary: string): unknown {
+  if (!ok) return { error: { code: data?.error?.code ?? 'ERROR', message: data?.error?.message ?? summary } };
+  const dish = (d: any, r: any) => ({ dish_id: d.dish_id, name: d.name, price: d.price, restaurant_id: r.restaurant_id, restaurant: r.name });
+  if (name === 'search_restaurants') {
+    const source: any[] = data.alternatives?.length ? data.alternatives : (data.restaurants ?? []);
+    // The top dish of each restaurant: what "the first one" or a name the user repeats will point at.
+    return { summary, shown: source.slice(0, 5).flatMap((r) => (r.matching_dishes ?? []).slice(0, 1).map((d: any) => dish(d, r))), note: 'Trimmed after the turn. Search again for details.' };
+  }
+  if (name === 'get_menu') {
+    const picks = [...(data.recommended ?? []), ...(data.dishes ?? []).filter((d: any) => d.orderable)];
+    const seen = new Set<string>();
+    const shown = picks.filter((d: any) => !seen.has(d.dish_id) && seen.add(d.dish_id)).slice(0, 6).map((d: any) => dish(d, data.restaurant));
+    return { summary, shown, note: 'Trimmed after the turn. Read the menu again for details.' };
+  }
+  if (name === 'place_order') return { summary, order_id: data.order_id, status: data.order?.status, total: data.total, eta_minutes: data.eta_minutes };
+  return { summary };
+}
+
+/** JSON Schema keywords that only restate what the server validates anyway. */
+const SCHEMA_NOISE = new Set(['maxLength', 'minLength', 'maxItems', 'minItems', 'exclusiveMinimum', 'exclusiveMaximum', 'minimum', 'maximum', 'additionalProperties', '$schema']);
+/** Parameters a model in lean mode does not need: the app pins the user's diet and allergens itself, and blocked dishes arrive already grouped. */
+const SLIM_DROP: Record<string, string[]> = { search_restaurants: ['veg_only', 'include_closed'], get_menu: ['veg_only', 'only_orderable'], preview_order: ['veg_only'] };
+const THEN_PREVIEW = {
+  type: 'boolean',
+  description: 'Set true on the last change you make to the cart this turn: the app then previews the order for the user and your turn ends. Leave it out if you will add or change something else first.',
+};
+
+function slimSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(slimSchema);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([k]) => !SCHEMA_NOISE.has(k)).map(([k, v]) => [k, slimSchema(v)]));
+}
+
+/**
+ * The same tool, described to Genie's own model in fewer words. An outside MCP
+ * client needs the long description because it has nothing else to go on;
+ * Genie's model has a system prompt that already explains the workflow. The
+ * tool that runs is the same one, on the same server, behind the same checks.
+ */
+export function slimTool(spec: ToolSpec): ToolSpec {
+  const schema = slimSchema(spec.inputSchema) as { properties?: Record<string, unknown>; required?: string[] } & Record<string, unknown>;
+  const properties = { ...(schema.properties ?? {}) };
+  for (const name of SLIM_DROP[spec.name] ?? []) delete properties[name];
+  if (spec.name === 'add_to_cart' || spec.name === 'update_cart_item') properties.then_preview = THEN_PREVIEW;
+  const first = /^[\s\S]*?[.!?](?=\s|$)/.exec(spec.description)?.[0] ?? spec.description;
+  return { name: spec.name, description: first, inputSchema: { ...schema, properties } };
+}
+
+/**
+ * Could the search not give the user what they asked for? Then the reply needs an explanation, not just a preview.
+ * Dishes hidden for the user's own diet or allergens do not count while other dishes matched: that is every search
+ * such a user makes, and they asked for it.
+ */
+function searchNeedsExplaining(data: any): boolean {
+  if (data?.alternatives?.length || data?.not_in_city || data?.near_misses) return true;
+  const open: any[] = data?.restaurants ?? [];
+  // "Closest matches" are not what was asked for. A closed restaurant only matters when nothing open matched.
+  return open[0]?.match === 'partial' || (open.length === 0 && Boolean(data?.closed_matches?.length));
+}
+
+/** Does this text already tell the user the total and ask them something? */
+function statesTotal(text: string, total: number): boolean {
+  return new RegExp(`(?<!\\d)${total}(?!\\d)`).test(text.replace(/(\d),(?=\d)/g, '$1')) && /\?/.test(text);
+}
+
 /** Cuisines with at least one open restaurant in a city. */
 export function openCuisines(ctx: AppContext, city: string): string[] {
   return [...new Set([...ctx.catalog.restaurants.values()].filter((r) => r.isOpen && r.city.toLowerCase() === city.toLowerCase()).map((r) => r.cuisine))].sort();
@@ -152,9 +271,13 @@ export function openCuisines(ctx: AppContext, city: string): string[] {
 
 export function createGenie(
   ctx: AppContext,
-  deps: { llm?: LlmClient; connect?: (user: User) => Promise<{ client: Client; close: () => Promise<void> }> } = {},
+  deps: { llm?: LlmClient; connect?: (user: User) => Promise<{ client: Client; close: () => Promise<void> }>; lean?: boolean } = {},
 ): Genie {
   const llm = deps.llm ?? createLlm(ctx.config.llm);
+  /** The rule-based engine keeps the plain loop: it has no tokens to save and reads whole tool results. */
+  const leanMode = (deps.lean ?? ctx.config.genieLean) && llm.provider !== 'offline';
+  /** Claude replays its thinking blocks, which are only valid against an unedited history: nothing is trimmed there. */
+  const editableHistory = llm.provider !== 'anthropic';
   const connect = deps.connect ?? ((user: User) => connectInMemory(ctx, user));
   const busy = new Set<string>();
   let toolSpecs: ToolSpec[] | null = null;
@@ -244,6 +367,10 @@ export function createGenie(
     const negative = isNegative(text);
     const answeringClarification = state.lastWasClarification;
     state.lastWasClarification = false;
+    // "10 biryanis" must survive a clarifying question: the number is kept until something goes into the cart.
+    const quantityFromEarlier = state.wantedQuantity;
+    if (parsed.quantity && parsed.quantity > 1) state.wantedQuantity = parsed.quantity;
+    const alternativesShownBefore = Boolean(state.alternativesShown);
 
     const traces: ToolTrace[] = [];
     const guardrails: Array<{ code: string; message: string }> = [];
@@ -256,6 +383,17 @@ export function createGenie(
     let lastSearch: any;
     let cartChanged = false;
     let finalCart: CartView | undefined;
+    let cost = 0;
+    let finished = false;
+    /** The turn ended on a successful preview that the app presents itself. */
+    let presentPreview = false;
+    const hinglish = looksHinglish(text);
+    /** Tool results of this turn, as they will read in the history once the turn is over. */
+    const stubs = new Map<string, string>();
+    /** True once a tool result of this turn was handed over in its trimmed form. */
+    let trimmed = false;
+    /** The model that answered last, when a fallback took over from the configured one. */
+    let served: { provider: string; model: string } = { provider: llm.provider, model: llm.model };
 
     const userItem: TranscriptItem = { kind: 'user', id: randomUUID(), text, at: ctx.now().toISOString() };
     const mcp = await connect(user);
@@ -269,10 +407,11 @@ export function createGenie(
     try {
       if (!toolSpecs) {
         const listed = await mcp.client.listTools();
-        toolSpecs = [
+        const full: ToolSpec[] = [
           ...listed.tools.map((t) => ({ name: t.name, description: t.description ?? '', inputSchema: t.inputSchema as Record<string, unknown> })),
           CLARIFY_TOOL,
         ];
+        toolSpecs = leanMode ? full.map((t) => (t === CLARIFY_TOOL ? t : slimTool(t))) : full;
       }
       const cartAtStart = (await callMcp(mcp.client, 'view_cart', {})).data as CartView;
       finalCart = cartAtStart;
@@ -303,10 +442,37 @@ export function createGenie(
         weather: ctx.weather.peek(user.city),
         answeringClarification,
         replaceOffered: Boolean(state.replaceOffered),
+        ...(quantityFromEarlier && !(parsed.quantity && parsed.quantity > 1) ? { wantedQuantity: quantityFromEarlier } : {}),
       };
+      if (nothingToSearchOn(tctx)) tctx.nothingToSearchOn = true;
+      // Is the very thing the user named off limits for them ("egg fried rice" with an egg allergy)? The app works
+      // that out from the user's own words, so the answer does not depend on how the model phrases its search.
+      let askedForBlocked: string | undefined;
+      if (!affirmative && !negative && !answeringClarification && !tctx.nothingToSearchOn && parsed.contentTokens.length > 0 && isOrderRequest(tctx)) {
+        const own = searchRestaurants(ctx, user, {
+          query: text, limit: 1,
+          ...(state.constraints.excludeAllergens.length ? { excludeAllergens: state.constraints.excludeAllergens } : {}),
+          ...(state.constraints.diet ? { diet: state.constraints.diet } : {}),
+        });
+        if (own.restaurants.length === 0 && own.blocked?.count) {
+          const reason = own.blocked.reasons[0]?.reason ?? 'does not fit your diet or allergies';
+          const example = own.blocked.examples.find((e) => e.reason === reason) ?? own.blocked.examples[0];
+          askedForBlocked = own.blocked.count === 1 || !example ? `${example?.dish ?? 'That dish'} ${reason}` : `everything that matches ${reason} (${example.dish}, for example)`;
+          tctx.askedForBlocked = askedForBlocked;
+        }
+      }
 
       state.messages.push({ role: 'user', content: `${contextBlock(tctx, ctx.now())}\n\n${text}` });
       emit({ type: 'turn.start', turn_id: turnId, provider: llm.provider, model: llm.model });
+
+      const leanNow = () => leanMode && served.provider !== 'offline';
+      /** A message the app writes itself: shown to the user and recorded as the assistant's words. */
+      const sayFinal = (message: string) => {
+        const lead = streamed && !streamed.endsWith('\n') ? '\n\n' : '';
+        streamed += lead + message;
+        emit({ type: 'text.delta', text: lead + message });
+        state.messages.push({ role: 'assistant', content: message });
+      };
 
       const sessionConstraints = () => buildConstraints(user, { excludeAllergens: state.constraints.excludeAllergens, ...(state.constraints.diet ? { diet: state.constraints.diet } : {}) });
 
@@ -314,7 +480,10 @@ export function createGenie(
       const runTool = async (call: ToolCall): Promise<{ content: string; isError: boolean; endTurn?: boolean }> => {
         const t0 = performance.now();
         const def = TOOL_BY_NAME.get(call.name);
-        let args: Record<string, unknown> = def ? normaliseArgs(def, call.args) : { ...call.args };
+        // then_preview is a note from the model to this loop, not an argument of the tool.
+        const { then_preview: thenPreviewRaw, ...givenArgs } = call.args;
+        const thenPreview = leanMode && (call.name === 'add_to_cart' || call.name === 'update_cart_item') && (thenPreviewRaw === true || thenPreviewRaw === 'true');
+        let args: Record<string, unknown> = def ? normaliseArgs(def, givenArgs) : { ...givenArgs };
         const blocked = (code: string, message: string, hint?: string) => ({ ok: false, data: { error: { code, message, ...(hint ? { hint } : {}) } } });
         let outcome: { ok: boolean; data: any } | null = null;
         let endTurn = false;
@@ -379,6 +548,7 @@ export function createGenie(
         if (ok && CART_MUTATIONS.has(call.name)) {
           const cart = (call.name === 'add_to_cart' ? data.cart : data) as CartView;
           state.pending = null;
+          preview = undefined; // a preview of the cart as it was is no longer something the user can say yes to
           cartChanged = true;
           finalCart = cart;
           if (cart.items.length === 0) resetCartScoped();
@@ -419,37 +589,99 @@ export function createGenie(
         traces.push(trace);
         usage.tool_calls += 1;
         emit({ type: 'tool.result', id, name: call.name, ok, ms, summary, ...(code ? { code } : {}), result: trace.result });
-        return { content: JSON.stringify(data), isError: !ok, endTurn };
+        if (!leanNow()) return { content: JSON.stringify(data), isError: !ok, endTurn };
+
+        stubs.set(id, JSON.stringify(stubFor(call.name, ok, data, summary)));
+        // A clean preview needs no model to present it. If something was blocked, swapped or refused on the way
+        // here, the model gets one more step to explain what it did and why.
+        // (A second question the app refused is not news for the user; nor is a swap they were told about last turn.)
+        const nothingBlocked = traces.every((t) => t.ok || t.code === 'ONE_QUESTION_ONLY') && guardrails.every((g) => g.code === 'ONE_QUESTION_ONLY');
+        // When the dish the user named is itself off limits, the app knows the reason and says it: no model step needed.
+        const appExplains = Boolean(askedForBlocked) && !alternativesShownBefore;
+        if (call.name === 'preview_order' && ok && nothingBlocked && (alternativesShownBefore || appExplains || !searchNeedsExplaining(lastSearch?.data))) {
+          presentPreview = true;
+          endTurn = true;
+        }
+        if (ok) trimmed = true;
+        let view = forModel(call.name, ok, data);
+        // The model said this was its last change: preview straight away, through the same tool and the same checks.
+        if (ok && thenPreview && (finalCart?.items.length ?? 0) > 0) {
+          const previewed = await runTool({ id: `${id}_preview`, name: 'preview_order', args: {} });
+          let body: unknown = previewed.content;
+          try {
+            body = JSON.parse(previewed.content);
+          } catch {
+            /* keep the raw text */
+          }
+          view = { ...(view as Record<string, unknown>), ...(previewed.isError ? { preview_error: (body as any)?.error ?? body } : { preview: body }) };
+          endTurn = Boolean(previewed.endTurn);
+        }
+        return { content: JSON.stringify(view), isError: !ok, endTurn };
       };
 
+      // ---- a plain yes to a preview from an earlier turn: the app places the order itself --------------
+      const waiting = state.pending;
+      if (leanMode && affirmative && waiting && waiting.issuedTurn < turn && (!waiting.secondId || (waiting.secondIssuedTurn ?? turn) < turn)) {
+        const call: ToolCall = { id: `call_${randomUUID().slice(0, 12)}`, name: 'place_order', args: { confirmation_id: waiting.confirmationId } };
+        state.messages.push({ role: 'assistant', content: '', toolCalls: [call] });
+        const result = await runTool(call);
+        state.messages.push({ role: 'tool', toolCallId: call.id, name: call.name, content: result.content, ...(result.isError ? { isError: true } : {}) });
+        if (order) {
+          sayFinal(orderPlacedText(order, hinglish));
+          finished = true;
+        } else if (second) {
+          sayFinal(secondAskText({ total: second.total, reasons: second.reasons, high_value_threshold: ctx.config.highValueThreshold }, hinglish));
+          finished = true;
+        }
+        // Anything else (the confirmation expired, the cart changed) goes to the model, with the failed call in front of it.
+      }
+
       // ---- the agent loop ------------------------------------------------------------------------------
-      let finished = false;
+      let emptyReply = false;
       for (let step = 0; step < ctx.config.maxAgentSteps && !finished; step++) {
         if (opts.signal?.aborted) throw new AppError('INTERNAL', 'The request was cancelled.');
         if (streamed && !streamed.endsWith('\n')) {
           streamed += '\n\n';
           emit({ type: 'text.delta', text: '\n\n' });
         }
+        const shownBefore = streamed.length;
         const reply = await llm.complete({
-          system: SYSTEM_PROMPT,
+          system: leanMode ? LEAN_SYSTEM_PROMPT : SYSTEM_PROMPT,
           messages: state.messages,
           tools: toolSpecs,
           context: tctx,
           signal: opts.signal,
+          canSwitchEngine: !trimmed,
+          preferOffline: served.provider === 'offline' && llm.provider !== 'offline',
           onText: (delta) => {
             streamed += delta;
             emit({ type: 'text.delta', text: delta });
           },
         });
+        // An adapter that returns its text without streaming it must not lose the reply.
+        if (reply.text && streamed.length === shownBefore) {
+          streamed += reply.text;
+          emit({ type: 'text.delta', text: reply.text });
+        }
         usage.llm_calls += 1;
         usage.input_tokens += reply.usage.inputTokens;
         usage.output_tokens += reply.usage.outputTokens;
+        if (reply.usage.cachedTokens) usage.cached_input_tokens = (usage.cached_input_tokens ?? 0) + reply.usage.cachedTokens;
+        if (reply.usage.waitMs) usage.rate_limit_wait_ms = (usage.rate_limit_wait_ms ?? 0) + reply.usage.waitMs;
+        const price = reply.servedBy?.price ?? llm.price;
+        cost += (reply.usage.inputTokens * price.input + reply.usage.outputTokens * price.output) / 1_000_000;
+        if (reply.servedBy) served = { provider: reply.servedBy.provider, model: reply.servedBy.model };
         if (reply.resetProviderHistory) {
           for (const m of state.messages) if (m.role === 'assistant') delete m.provider;
         }
         const calls = reply.stop === 'tools' ? reply.toolCalls : [];
         if (calls.length === 0) {
           const content = reply.text.trim();
+          // Some models now and then return nothing at all: no text, no tool call. Ask once more before giving up.
+          if (!content && reply.stop !== 'refusal' && !emptyReply) {
+            emptyReply = true;
+            continue;
+          }
           if (content) state.messages.push({ role: 'assistant', content: reply.text, ...(reply.provider ? { provider: reply.provider } : {}) });
           if (reply.stop === 'refusal' && !content) {
             const sorry = 'Sorry, I cannot help with that. I can help you find and order food.';
@@ -474,13 +706,31 @@ export function createGenie(
       }
 
       // ---- wrap up --------------------------------------------------------------------------------------
+      if (presentPreview && preview) {
+        const swapped = askedForBlocked && !alternativesShownBefore;
+        const lead = !swapped ? undefined : hinglish
+          ? `Woh main order nahi kar sakta: ${askedForBlocked}. Maine sabse milta-julta safe dish chuna hai. Yeh raha aapka order`
+          : `I cannot order that for you: ${askedForBlocked}. I picked the closest safe dish instead. Here is your order`;
+        sayFinal(previewText(preview, lead, hinglish));
+      }
+      // The model was given a step to explain a swap or a block. The numbers still come from the server:
+      // unless its text already states the total and asks, the app adds the summary and the question.
+      else if (leanNow() && preview && !order && !clarify && state.pending?.confirmationId === preview.confirmation_id && !statesTotal(streamed, preview.total)) {
+        sayFinal(previewText(preview, undefined, hinglish));
+      }
+      // The turn is over: its tool results shrink to stubs, once, and never change again.
+      if (leanMode && editableHistory) {
+        for (const m of state.messages.slice(messagesBefore)) {
+          if (m.role === 'tool' && stubs.has(m.toolCallId)) m.content = stubs.get(m.toolCallId)!;
+        }
+      }
       let finalText = streamed.trim();
       if (!finalText && !clarify) {
         if (order) finalText = `Order ${order.order_id} is placed with ${order.restaurant.name}. Total ₹${order.total}, arriving in about ${order.eta_minutes} min.`;
         else if (second) finalText = `This order comes to ₹${second.total}. Nothing has been placed yet. Do you want me to go ahead?`;
         else if (preview) finalText = `Here is your order from ${preview.restaurant.name}: total ₹${preview.total}, about ${preview.eta_minutes} min. Shall I place it?`;
         else if (guardrails.length) finalText = guardrails[guardrails.length - 1]!.message;
-        else finalText = 'Sorry, I did not catch that. Could you say it another way?';
+        else finalText = emptyReply ? 'Sorry, I could not get an answer just now. Please send that again.' : 'Sorry, I did not catch that. Could you say it another way?';
         emit({ type: 'text.delta', text: finalText });
         state.messages.push({ role: 'assistant', content: finalText });
       } else if (!finished && !clarify) {
@@ -490,9 +740,12 @@ export function createGenie(
         state.messages.push({ role: 'assistant', content: tail.trim() });
       }
 
+      if (cartChanged || order) delete state.wantedQuantity;
+      if (cartChanged || preview || order) state.alternativesShown = false;
+      else if (lastSearch) state.alternativesShown = searchNeedsExplaining(lastSearch.data);
       // Offers: what "the first one" or a bare "yes" refers to next turn.
       if (cartChanged || preview || order) state.offers = [];
-      else if (lastSearch) state.offers = offersFrom(lastSearch, parsed.quantity);
+      else if (lastSearch) state.offers = offersFrom(lastSearch, parsed.quantity ?? state.wantedQuantity);
       // The wanted dish is from another restaurant than the cart: the next yes is about starting a new cart.
       state.replaceOffered = !cartChanged && !preview && !order && state.offers.length > 0 && guardrails.some((g) => g.code === 'CART_RESTAURANT_MISMATCH');
 
@@ -509,19 +762,23 @@ export function createGenie(
                 : state.offers.slice(0, 3).map((o) => o.name);
 
       usage.latency_ms = Math.round(performance.now() - started);
-      usage.cost_usd = Number(((usage.input_tokens * llm.price.input + usage.output_tokens * llm.price.output) / 1_000_000).toFixed(6));
+      const fellBack = served.provider !== llm.provider || served.model !== llm.model;
+      const notice = !fellBack ? undefined
+        : served.provider === 'offline' ? 'The AI model is busy right now, so the built-in assistant answered this one.'
+        : `The usual model is busy right now, so ${served.model} answered this one.`;
+      usage.cost_usd = Number(cost.toFixed(6));
 
       const assistantItem: TranscriptItem = {
         kind: 'assistant', id: turnId, text: finalText, at: ctx.now().toISOString(), tools: traces,
         ...(preview ? { preview } : {}), ...(second ? { second_confirmation: second } : {}), ...(clarify ? { clarify } : {}), ...(order ? { order } : {}),
-        ...(guardrails.length ? { guardrails } : {}), suggestions, usage, provider: llm.provider, model: llm.model,
+        ...(guardrails.length ? { guardrails } : {}), suggestions, usage, provider: served.provider, model: served.model, ...(notice ? { notice } : {}),
       };
       state.transcript.push(userItem, assistantItem);
       trim(state);
       await save(user.id, rowId, state);
 
       const resultText = finalText || clarify?.question || '';
-      emit({ type: 'done', turn_id: turnId, text: resultText, suggestions, usage });
+      emit({ type: 'done', turn_id: turnId, text: resultText, suggestions, usage, provider: served.provider, model: served.model, ...(notice ? { notice } : {}) });
       return {
         turn_id: turnId, text: resultText, tools: traces, guardrails, suggestions, usage, cart: finalCart ?? cartAtStart,
         ...(preview ? { preview } : {}), ...(order ? { order } : {}), ...(clarify ? { clarify } : {}), ...(second ? { second_confirmation: second } : {}),

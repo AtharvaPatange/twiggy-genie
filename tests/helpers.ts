@@ -4,7 +4,7 @@ import { OfflineClient } from '../src/agent/llm/offline.js';
 import type { LlmClient, LlmRequest, LlmTurn, ToolCall } from '../src/agent/types.js';
 import { createApp, createContext } from '../src/app.js';
 import { createEvalUser } from '../src/auth/service.js';
-import type { Config } from '../src/config.js';
+import { resolveLlmConfig, type Config } from '../src/config.js';
 import type { AppContext } from '../src/context.js';
 import type { Dish, User } from '../src/domain/types.js';
 
@@ -21,7 +21,11 @@ export interface World {
 /** A complete app on a fresh in-memory Postgres, with a clock the test controls. */
 export async function world(overrides: Partial<Config> = {}): Promise<World> {
   let offset = 0;
-  const ctx = await createContext({ databaseUrl: '', pgliteDir: 'memory', nodeEnv: 'test', weatherEnabled: false, ...overrides }, () => new Date(Date.now() + offset));
+  // No test may reach a real model: the developer's .env can hold live keys.
+  const ctx = await createContext(
+    { databaseUrl: '', pgliteDir: 'memory', nodeEnv: 'test', weatherEnabled: false, genieLean: false, llm: resolveLlmConfig({ LLM_PROVIDER: 'offline' }), ...overrides },
+    () => new Date(Date.now() + offset),
+  );
   return {
     ctx,
     advance: (ms) => {

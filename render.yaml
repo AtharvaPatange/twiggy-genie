@@ -22,6 +22,10 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      # With a Groq key on its free tier (100 requests a day per model), these take over when the first
+      # model's quota ends. Entries for a provider with no key are skipped, so this is harmless otherwise.
+      - key: LLM_FALLBACK_MODELS
+        value: groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b
 
 databases:
   - name: twiggy-db
