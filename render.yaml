@@ -14,8 +14,9 @@ services:
         fromDatabase:
           name: twiggy-db
           property: connectionString
-      # Add ONE model key in the dashboard (never commit it). Without a key
-      # Genie still works, on the built-in rule-based engine.
+      # Render asks for these three when the blueprint is created (never commit a key).
+      # Fill in the ONE you have. For the others type "none": the app treats that as not set.
+      # With no key at all Genie still works, on the built-in rule-based engine.
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: GEMINI_API_KEY

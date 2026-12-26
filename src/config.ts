@@ -86,7 +86,9 @@ const OFFLINE_LLM: LlmConfig = {
 export function resolveLlmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfig {
   const explicit = (env.LLM_PROVIDER ?? '').trim().toLowerCase() as LlmProviderName | '';
   const order: RealProvider[] = ['anthropic', 'gemini', 'groq', 'openrouter', 'openai'];
-  const keyFor = (p: RealProvider) => PROVIDER_DEFAULTS[p].keyEnv.map((k) => (env[k] ?? '').trim()).find(Boolean) ?? '';
+  // "none", "-" or "x", typed to get past a deploy form that insists on a value, count as not set.
+  const placeholder = /^(none|null|nil|n\/?a|skip|todo|changeme|[-._x]+)$/i;
+  const keyFor = (p: RealProvider) => PROVIDER_DEFAULTS[p].keyEnv.map((k) => (env[k] ?? '').trim()).find((v) => v && !placeholder.test(v)) ?? '';
 
   let provider: LlmProviderName = 'offline';
   if (explicit === 'offline') provider = 'offline';

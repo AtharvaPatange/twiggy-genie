@@ -208,6 +208,14 @@ describe('model settings', () => {
     expect(both.fallbacks[0]).toMatchObject({ provider: 'gemini', model: 'gemini-3.8-flash', apiKey: 'k2', baseUrl: expect.stringContaining('generativelanguage') });
   });
 
+  it('a placeholder typed into a deploy form is not a key', () => {
+    // Render asks for every key the blueprint lists; "none" in the ones you do not have must not pick that provider.
+    const c = resolveLlmConfig({ ANTHROPIC_API_KEY: 'none', GEMINI_API_KEY: ' - ', GROQ_API_KEY: 'gsk_test', LLM_FALLBACK_MODELS: 'groq:openai/gpt-oss-20b,gemini:gemini-3.8-flash' });
+    expect(c.provider).toBe('groq');
+    expect(c.fallbacks.map((f) => `${f.provider}:${f.model}`)).toEqual(['groq:openai/gpt-oss-20b']);
+    expect(resolveLlmConfig({ ANTHROPIC_API_KEY: 'x', GEMINI_API_KEY: 'N/A' }).provider).toBe('offline');
+  });
+
   it('with several keys and no list, the other providers stand by; "none" switches that off', () => {
     const keys = { GEMINI_API_KEY: 'k1', GROQ_API_KEY: 'k2', OPENROUTER_API_KEY: 'k3' };
     const auto = resolveLlmConfig(keys);
