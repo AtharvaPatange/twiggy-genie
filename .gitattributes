@@ -1,0 +1,4 @@
+# Same line endings on every machine, so a Windows checkout and the Linux image build see identical files.
+* text=auto eol=lf
+# The provided dataset is committed byte for byte.
+data/** -text

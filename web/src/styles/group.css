@@ -1,0 +1,238 @@
+/* ==========================================================================
+   Group orders: the share block in the cart panel, and the public guest page.
+   ========================================================================== */
+
+/* ---------------------------------------------------- weather line (chat) */
+.empty-weather {
+  margin-top: 2px;
+  padding: 6px 14px;
+  border: 1px solid var(--accent-soft-border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------- host: cart panel block */
+.group-share {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.group-share-on {
+  padding: 12px;
+  border: 1px solid var(--accent-soft-border);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+
+.group-share-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.group-share-hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.group-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group-link-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.group-activity {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.group-activity strong {
+  color: var(--text);
+}
+
+.group-share .button-ghost {
+  justify-self: start;
+}
+
+/* --------------------------------------------------- guest: /g/<code> page */
+.group-page {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 32px) clamp(12px, 3vw, 24px) 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.group-title {
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 740;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.group-sub {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.group-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 880px) {
+  .group-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .group-side {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.group-main,
+.group-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.group-menu,
+.group-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+
+.group-dish {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.group-dish:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.group-dish-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.group-dish-name {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+
+.group-dish-meta,
+.group-dish-note {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.group-dish-off .group-dish-name {
+  color: var(--text-3);
+}
+
+.group-dish-off .food-mark {
+  opacity: 0.5;
+}
+
+.group-dish-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 460px) {
+  .group-dish {
+    flex-wrap: wrap;
+  }
+
+  .group-dish-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.group-items li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.group-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.group-waiting {
+  display: flex;
+  grid-auto-flow: column;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text-2);
+}
+
+.group-gone-title {
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}

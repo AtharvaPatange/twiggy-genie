@@ -1,0 +1,28 @@
+# Render blueprint: one Docker web service plus a managed Postgres.
+# New > Blueprint > pick this repository. Render sets PORT and
+# RENDER_EXTERNAL_URL itself; the app uses the latter as its public URL.
+services:
+  - type: web
+    name: twiggy
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString
+      # Add ONE model key in the dashboard (never commit it). Without a key
+      # Genie still works, on the built-in rule-based engine.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+databases:
+  - name: twiggy-db
+    plan: free
