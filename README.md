@@ -8,10 +8,20 @@ A food-delivery backend, a remote MCP server on top of it, and Genie, a chat age
 
 All three run in one Node process. The safety rules (diet, allergens, budget, confirmation before ordering, injected menu text) are enforced in the commerce code, below the model, so they hold for Genie and for any other MCP client. See [ARCHITECTURE.md](ARCHITECTURE.md) for the reasoning.
 
+## Live
+
+| | |
+| --- | --- |
+| Web app | https://twiggy-7z18.onrender.com |
+| MCP server | `https://twiggy-7z18.onrender.com/mcp` (Streamable HTTP, bearer token) |
+| Test token | `POST https://twiggy-7z18.onrender.com/api/eval/token` |
+
+It runs on Render's free plan, which puts the service to sleep after 15 minutes without traffic; the first request after that takes about a minute. Open [`/healthz`](https://twiggy-7z18.onrender.com/healthz) first if you are timing anything. `npm run mcp:smoke -- https://twiggy-7z18.onrender.com` runs the whole ordering flow and the guardrail checks against it through a real MCP client.
+
 ## Get a test token
 
 ```bash
-curl -X POST http://localhost:4100/api/eval/token \
+curl -X POST https://twiggy-7z18.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -22,11 +32,11 @@ curl -X POST http://localhost:4100/api/eval/token \
   "token_type": "Bearer",
   "expires_at": "2027-01-02T10:00:00.000Z",
   "user": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500 },
-  "mcp_url": "http://localhost:4100/mcp"
+  "mcp_url": "https://twiggy-7z18.onrender.com/mcp"
 }
 ```
 
-Every call creates a fresh user with that profile and returns a token for it. No sign-in is needed. Use the token as the bearer token for `/mcp` and for the REST API.
+Every call creates a fresh user with that profile and returns a token for it. No sign-in is needed. Against a local server the address is `http://localhost:4100`. Use the token as the bearer token for `/mcp` and for the REST API.
 
 | Field | Values |
 | --- | --- |
