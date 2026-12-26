@@ -6,11 +6,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/package.json web/package-lock.json web/
-RUN npm --prefix web ci --no-audit --no-fund
+RUN cd web && npm ci --no-audit --no-fund
 COPY tsconfig.json tsconfig.build.json ./
 COPY src src
 COPY web web
-RUN npm run build:server && npm --prefix web run build
+RUN npm run build:server && cd web && npm run build
 
 # ---- run: production dependencies only, non-root ----------------------------
 FROM node:20-alpine
