@@ -272,6 +272,7 @@ The suite covers the guardrails, the commerce flow, the MCP server through a rea
 The app is one container that serves the API, `/mcp` and the web app.
 
 - **Render**: `render.yaml` describes the web service and a Postgres database. Create a Blueprint from the repository. Render asks for the three model keys the blueprint lists: fill in the one you have and type `none` for the others (the app treats that as not set). On Render's free plan the service sleeps after 15 minutes without traffic and takes about a minute to wake, and a free database expires 30 days after it is created, so open `/healthz` shortly before a demo or a test run.
+- **Render, one service only**: `render.lite.yaml` leaves out the database, for a workspace that is at its service limit or already has its one free Postgres. Type that file name into "Blueprint Path". The app then uses an embedded Postgres inside the container (about 300 MB of memory in a local run, against the free plan's 512 MB), and its data is lost whenever the service restarts or wakes from sleep. Test tokens and a demo work; nothing is kept.
 - **Anywhere else**: build the `Dockerfile`, set `DATABASE_URL` to a Postgres database and `PUBLIC_URL` to the public address. The schema and dataset are loaded on first start.
 
 `/healthz` reports readiness.

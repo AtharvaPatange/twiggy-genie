@@ -1,0 +1,31 @@
+# Render blueprint, one-service version: the web service only, no managed database.
+#
+# Use this one when the workspace is at its service limit ("will exceed limit of 25")
+# or already has its one free Postgres: type render.lite.yaml into "Blueprint Path"
+# when you create the Blueprint.
+#
+# Without DATABASE_URL the app keeps its data in an embedded Postgres inside the
+# container. That data is lost whenever the service restarts, redeploys or wakes
+# from sleep. Fine for test tokens and a demo; not for anything you want to keep.
+services:
+  - type: web
+    name: twiggy
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render asks for these three when the blueprint is created (never commit a key).
+      # Fill in the ONE you have. For the others type "none": the app treats that as not set.
+      # With no key at all Genie still works, on the built-in rule-based engine.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # With a Groq key on its free tier (100 requests a day per model), these take over when the first
+      # model's quota ends. Entries for a provider with no key are skipped, so this is harmless otherwise.
+      - key: LLM_FALLBACK_MODELS
+        value: groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b
